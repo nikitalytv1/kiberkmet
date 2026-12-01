@@ -14,7 +14,8 @@ import si.um.feri.kiberkmet.map.utils.ZoomXY;
 /** Izriše markerje (geolokacije) na rastrskem zemljevidu. */
 public class MarkerLayer implements Disposable {
 
-    private static final float RADIUS = 10f;
+    private static final float RADIUS = 10f;  // piksli zaslona
+    private static final int SEGMENTS = 24;   // fiksno, ker samodejno število pri majhnem polmeru izrodi krog
 
     private final ZoomXY beginTile;
     private final ShapeRenderer shapeRenderer = new ShapeRenderer();
@@ -34,7 +35,8 @@ public class MarkerLayer implements Disposable {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (Geolocation g : markers) {
             Vector2 p = MapRasterTiles.getPixelPosition(g.lat, g.lng, beginTile.x, beginTile.y);
-            shapeRenderer.circle(p.x, p.y, RADIUS);
+            // polmer v pikslih zaslona, da je marker enako velik pri vsakem zoomu
+            shapeRenderer.circle(p.x, p.y, RADIUS * camera.zoom, SEGMENTS);
         }
         shapeRenderer.end();
     }

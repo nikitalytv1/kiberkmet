@@ -14,9 +14,12 @@ import com.badlogic.gdx.InputProcessor;
 /** Premikanje in povečava kamere (tipke + miška) z omejitvijo na območje (npr. Slovenija). */
 public class MapCameraController extends GestureDetector.GestureAdapter {
 
-    private static final float WHEEL_ZOOM_STEP = 0.1f;
-    private static final float MOVE_STEP = 3f;
-    private static final float MIN_ZOOM = 0.5f;
+    // povečava je množilna: en klik kolesca vedno spremeni merilo za enak odstotek,
+    // ne glede na to, ali gledamo celo Slovenijo ali eno njivo
+    private static final float WHEEL_ZOOM_FACTOR = 1.2f;
+    private static final float MOVE_SPEED = 400f; // piksli zaslona na sekundo
+    // največja povečava = najbolj podroben nivo ploščic
+    private static final float MIN_ZOOM = TileManager.minCameraZoom();
 
     private final OrthographicCamera camera;
     private final Rectangle bounds; // dovoljeno območje v pikslih zemljevida
@@ -28,16 +31,16 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
         InputAdapter wheel = new InputAdapter() {
             @Override
             public boolean scrolled(float amountX, float amountY) {
-                zoomAt(Gdx.input.getX(), Gdx.input.getY(), amountY * WHEEL_ZOOM_STEP);
+                zoomAt(Gdx.input.getX(), Gdx.input.getY(), (float) Math.pow(WHEEL_ZOOM_FACTOR, amountY));
                 return true;
             }
         };
         return new InputMultiplexer(new GestureDetector(this), wheel);
     }
 
-    private void zoomAt(float screenX, float screenY, float delta) {
+    private void zoomAt(float screenX, float screenY, float factor) {
         camera.unproject(before.set(screenX, screenY, 0)); // točka pod kazalcem PRED
-        camera.zoom = MathUtils.clamp(camera.zoom + delta, MIN_ZOOM, maxZoom());
+        camera.zoom = MathUtils.clamp(camera.zoom * factor, MIN_ZOOM, maxZoom());
         camera.update();
         camera.unproject(after.set(screenX, screenY, 0)); // ista točka PO zoomu
         camera.translate(before.x - after.x, before.y - after.y);
@@ -51,11 +54,22 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
     }
 
     public void update() {
-        if (Gdx.input.isKeyPressed(Input.Keys.LEFT)) camera.translate(-MOVE_STEP, 0);
-        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT)) camera.translate(MOVE_STEP, 0);
-        if (Gdx.input.isKeyPressed(Input.Keys.DOWN)) camera.translate(0, -MOVE_STEP);
-        if (Gdx.input.isKeyPressed(Input.Keys.UP)) camera.translate(0, MOVE_STEP);
+        // hitrost je v pikslih zaslona, zato je enaka pri vsakem zoomu (sicer bi pri
+        // največji povečavi en pritisk preskočil več sto metrov)
+        float step = MOVE_SPEED * camera.zoom * Gdx.graphics.getDeltaTime();
+        if (Gdx.input.isKeyPressed(Input.Keys.LEFT)) camera.translate(-step, 0);
+        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT)) camera.translate(step, 0);
+        if (Gdx.input.isKeyPressed(Input.Keys.DOWN)) camera.translate(0, -step);
+        if (Gdx.input.isKeyPressed(Input.Keys.UP)) camera.translate(0, step);
 
+        clamp();
+        camera.update();
+    }
+
+    /** Po spremembi velikosti okna: nova velikost pogleda, isti položaj, ponovna omejitev zooma in območja. */
+    public void resize(int width, int height) {
+        camera.viewportWidth = width;
+        camera.viewportHeight = height;
         clamp();
         camera.update();
     }
