@@ -35,6 +35,9 @@ public class MapRasterTiles {
     //@2x in format means it returns higher DPI version of the image and the image size is 512px (otherwise it is 256px)
     final static public int TILE_SIZE = 512;
 
+    static final int CONNECT_TIMEOUT_MS = 5000;
+    static final int READ_TIMEOUT_MS = 10000;
+
     /**
      * Get raster tile based on zoom and tile number.
      *
@@ -45,17 +48,34 @@ public class MapRasterTiles {
      * @throws IOException
      */
     public static Texture getRasterTile(int zoom, int x, int y) throws IOException {
-        FileHandle cached = Gdx.files.external(CACHE_DIR + tilesetId + "/" + zoom + "/" + x + "/" + y + ".png");
+        return getTexture(getRasterTileBytes(zoom, x, y));
+    }
 
-        byte[] bytes;
+    /**
+     * Vrne surove podatke ploščice (iz predpomnilnika ali z interneta).
+     * Ne uporablja OpenGL, zato se lahko kliče v ozadju; varno za več niti hkrati.
+     */
+    public static byte[] getRasterTileBytes(int zoom, int x, int y) throws IOException {
+        FileHandle cached = cachedTile(zoom, x, y);
         if (cached.exists()) {
-            bytes = cached.readBytes();                       // z diska
-        } else {
-            URL url = new URL(mapServiceUrl + tilesetId + "/" + zoom + "/" + x + "/" + y + format + token);
-            bytes = fetchTile(url).toByteArray();             // z interneta
-            cached.writeBytes(bytes, false);                  // shrani za naslednjič
+            return cached.readBytes();                        // z diska
         }
-        return getTexture(bytes);
+        URL url = new URL(mapServiceUrl + tilesetId + "/" + zoom + "/" + x + "/" + y + format + token);
+        byte[] bytes = fetchTile(url).toByteArray();          // z interneta
+        // najprej v začasno datoteko, da ob prekinitvi v predpomnilniku ne ostane pokvarjena ploščica
+        FileHandle tmp = cached.sibling(cached.name() + "." + Thread.currentThread().getId() + ".tmp");
+        tmp.writeBytes(bytes, false);
+        tmp.moveTo(cached);                                   // shrani za naslednjič
+        return bytes;
+    }
+
+    /** Izbriše ploščico iz predpomnilnika (npr. če je pokvarjena). */
+    public static void deleteCachedTile(int zoom, int x, int y) {
+        cachedTile(zoom, x, y).delete();
+    }
+
+    private static FileHandle cachedTile(int zoom, int x, int y) {
+        return Gdx.files.external(CACHE_DIR + tilesetId + "/" + zoom + "/" + x + "/" + y + ".png");
     }
 
     /**
@@ -121,25 +141,43 @@ public class MapRasterTiles {
      * @throws IOException
      */
     public static ByteArrayOutputStream fetchTile(URL url) throws IOException {
-        ByteArrayOutputStream bis = new ByteArrayOutputStream();
-        InputStream is = url.openStream();
-        byte[] bytebuff = new byte[4096];
-        int n;
-
-        while ((n = is.read(bytebuff)) > 0) {
-            bis.write(bytebuff, 0, n);
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        // brez omejitve bi obviseli prenos trajno zasedel nit za nalaganje
+        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        connection.setReadTimeout(READ_TIMEOUT_MS);
+        try {
+            int code = connection.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                // brez polnega URL-ja, ker vsebuje API ključ
+                throw new IOException("HTTP " + code + " pri prenosu " + url.getPath());
+            }
+            ByteArrayOutputStream bis = new ByteArrayOutputStream();
+            try (InputStream is = connection.getInputStream()) {
+                byte[] bytebuff = new byte[4096];
+                int n;
+                while ((n = is.read(bytebuff)) != -1) {
+                    bis.write(bytebuff, 0, n);
+                }
+            }
+            return bis;
+        } finally {
+            connection.disconnect();
         }
-        return bis;
     }
 
     /**
-     * Converts byte[] to Texture.
+     * Converts byte[] to Texture. Must be called on the OpenGL (render) thread.
      *
      * @param array
      * @return
      */
     public static Texture getTexture(byte[] array) {
-        return new Texture(new Pixmap(array, 0, array.length));
+        Pixmap pixmap = new Pixmap(array, 0, array.length);
+        try {
+            return new Texture(pixmap);   // podatki se naložijo na GPU, Pixmap ni več potreben
+        } finally {
+            pixmap.dispose();
+        }
     }
 
     //https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames#Java
@@ -220,10 +258,12 @@ public class MapRasterTiles {
         // Scale to fit our image
         double scale = Math.pow(2, Constants.ZOOM);
 
-        // Apply scale to world coordinates to get image coordinates
+        // Brez zaokroževanja na cele piksle: pri največji povečavi je en piksel osnovnega nivoja
+        // na zaslonu velik več sto pikslov, zato bi zaokroževanje premaknilo markerje za ~150 m.
+        // Enaka formula kot pri postavitvi ploščic v TileManager.
         return new Vector2(
-                (int) (Math.floor(worldCoordinate[0] * scale) - (beginTileX * MapRasterTiles.TILE_SIZE)),
-                Constants.MAP_HEIGHT - (int) (Math.floor(worldCoordinate[1] * scale) - (beginTileY * MapRasterTiles.TILE_SIZE) - 1)
+                (float) (worldCoordinate[0] * scale - (double) beginTileX * MapRasterTiles.TILE_SIZE),
+                (float) (Constants.MAP_HEIGHT - (worldCoordinate[1] * scale - (double) beginTileY * MapRasterTiles.TILE_SIZE))
         );
     }
 
