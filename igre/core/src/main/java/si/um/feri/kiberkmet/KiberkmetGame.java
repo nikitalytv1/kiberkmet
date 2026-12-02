@@ -2,13 +2,19 @@ package si.um.feri.kiberkmet;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+import si.um.feri.kiberkmet.tractor.field.Field;
+import si.um.feri.kiberkmet.tractor.field.FieldLayer;
+import si.um.feri.kiberkmet.tractor.field.FieldStore;
+import si.um.feri.kiberkmet.tractor.Tractor;
 import si.um.feri.kiberkmet.map.MapCameraController;
-import si.um.feri.kiberkmet.map.MarkerLayer;
 import si.um.feri.kiberkmet.map.TileManager;
 import si.um.feri.kiberkmet.map.utils.Constants;
 import si.um.feri.kiberkmet.map.utils.Geolocation;
@@ -18,26 +24,32 @@ import si.um.feri.kiberkmet.regions.Region;
 import si.um.feri.kiberkmet.regions.RegionLayer;
 import si.um.feri.kiberkmet.regions.RegionLoader;
 import si.um.feri.kiberkmet.ui.AttributionLabel;
+import si.um.feri.kiberkmet.ui.ConfirmPopup;
+import si.um.feri.kiberkmet.ui.FieldNameInput;
 import si.um.feri.kiberkmet.ui.RegionInfoLabel;
+
+import java.util.List;
 
 public class KiberkmetGame extends ApplicationAdapter {
 
     private static final Geolocation SLOVENIA_CENTER = new Geolocation(46.12, 14.82);
-    private static final Geolocation MARIBOR = new Geolocation(46.5547, 15.6459);
     // okvir Slovenije (severozahod, jugovzhod)
     private static final Geolocation SLO_NW = new Geolocation(46.88, 13.37);
     private static final Geolocation SLO_SE = new Geolocation(45.42, 16.61);
 
-    // privzeta pisava podpira samo ASCII, zato brez šumnikov
-    private static final String HINT = "Klik: izberi regijo";
-
     private OrthographicCamera camera;
     private TileManager tileManager;
-    private MarkerLayer markerLayer;
     private MapCameraController cameraController;
     private AttributionLabel attribution;
     private RegionLayer regionLayer;
     private RegionInfoLabel regionInfo;
+    private SpriteBatch batch;
+    private Tractor tractor; // null, dokler igralec ne dvoklikne na regijo
+    private FieldLayer fieldLayer; // narisane zemlje in risanje nove
+    private FieldNameInput nameInput;
+    private ZoomXY beginTile;      // izhodišče koordinat (za pretvorbo v širino/dolžino ob shranjevanju)
+    private int lastTeleport = -1; // za Tab: naslednja zemlja
+    private ConfirmPopup confirmPopup; // potrditev odstranitve zemlje
 
     @Override
     public void create() {
@@ -53,8 +65,6 @@ public class KiberkmetGame extends ApplicationAdapter {
         // ploščice se nalagajo sproti v ozadju glede na pogled kamere
         tileManager = new TileManager(bt);
 
-        markerLayer = new MarkerLayer(bt);
-        markerLayer.add(MARIBOR);
 
         Vector2 nw = MapRasterTiles.getPixelPosition(SLO_NW.lat, SLO_NW.lng, bt.x, bt.y);
         Vector2 se = MapRasterTiles.getPixelPosition(SLO_SE.lat, SLO_SE.lng, bt.x, bt.y);
@@ -66,29 +76,197 @@ public class KiberkmetGame extends ApplicationAdapter {
         cameraController = new MapCameraController(camera, sloveniaBounds);
         cameraController.showAll();
         cameraController.setTapListener(this::onMapTap);
-        Gdx.input.setInputProcessor(cameraController.createInputProcessor());
+        // vnos imena je prvi, da med tipkanjem prestreže tipke
+        nameInput = new FieldNameInput();
+        confirmPopup = new ConfirmPopup();
+        Gdx.input.setInputProcessor(new InputMultiplexer(confirmPopup, nameInput, cameraController.createInputProcessor()));
 
         attribution = new AttributionLabel();
         regionInfo = new RegionInfoLabel();
+        batch = new SpriteBatch();
+        beginTile = bt;
+        fieldLayer = new FieldLayer();
+        FieldStore.load(fieldLayer, bt); // zemlje iz prejšnjih iger
     }
 
-    /** Klik izbere regijo, klik izven regij počisti izbiro. */
+    /** Klik izbere regijo, dvoklik v regiji postavi traktor in nanj zaklene kamero. */
     private void onMapTap(float x, float y, int count) {
         Region region = regionLayer.regionAt(x, y);
-        regionLayer.setSelected(region);
+        if (count >= 2) {
+            if (region != null) spawnTractor(region);
+            return;
+        }
+        if (cameraController.isFollowing()) return; // med vožnjo enojni klik ne spreminja izbire
+        regionLayer.setSelected(region); // klik izven regij počisti izbiro
         Gdx.app.log("Regija", region == null ? "brez" : region.toString());
+    }
+
+    private void spawnTractor(Region region) {
+        if (tractor != null) tractor.dispose(); // naenkrat je na zemljevidu en traktor
+        fieldLayer.cancelDrawing(); // nedokončana zemlja prejšnjega traktorja se zavrže
+        Vector2 spawn = Tractor.randomPointIn(region);
+        // Slovenija = unija vseh 12 regij, zato traktor ne more zapeljati čez državno mejo
+        tractor = new Tractor(region, (x, y) -> regionLayer.regionAt(x, y) != null, spawn.x, spawn.y);
+        regionLayer.setSelected(region);
+        cameraController.follow(tractor.getPosition(), MapCameraController.closestZoom(), region.getBounds());
+        Gdx.app.log("Traktor", "postavljen v regijo " + region);
     }
 
     @Override
     public void render() {
         ScreenUtils.clear(0, 0, 0, 1);
+
+        // med vpisovanjem imena (in v okvirju, ko se vnos zapre) tipke ne krmilijo traktorja
+        // tudi ko je odprto pojavno okno, traktor miruje in tipke ne gredo v igro
+        boolean typing = nameInput.isActive() || confirmPopup.isActive();
+        boolean justClosed = nameInput.consumeJustClosed() | confirmPopup.consumeJustClosed(); // oba ponastavi
+        boolean keysFree = !typing && !justClosed;
+        if (tractor != null && keysFree) handleTractorKeys();
+        if (tractor != null && cameraController.isFollowing() && !typing) {
+            tractor.update(Gdx.graphics.getDeltaTime(), camera.zoom); // pred kamero, da ji sledi brez zamika
+        }
         cameraController.update();
 
         tileManager.render(camera);
-        regionLayer.render(camera);
-        markerLayer.render(camera);
+        if (tractor == null) regionLayer.render(camera); // v traktor načinu se regije ne rišejo
+        fieldLayer.render(camera, tractor != null ? tractor.getPosition() : null);
+        if (tractor != null) tractor.render(batch, camera);
+        fieldLayer.renderLabels(camera);
         attribution.render();
-        regionInfo.render(regionLayer.getSelected(), HINT);
+        regionInfo.render(regionLayer.getSelected(), hintText());
+        nameInput.render();
+        confirmPopup.render();
+    }
+
+    /** Številka 1-9 na tipkovnici (zgornja vrsta ali številčnica) -> indeks 0-8, sicer -1. */
+    private static int pressedNumber() {
+        for (int i = 0; i < 9; i++) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + i)
+                || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_1 + i)) return i;
+        }
+        return -1;
+    }
+
+    /** Zemlja, na kateri trenutno stoji traktor, ali null. */
+    private Field fieldUnderTractor() {
+        if (tractor == null) return null;
+        Vector2 p = tractor.getPosition();
+        return fieldLayer.fieldAt(p.x, p.y);
+    }
+
+    /** Traktor se takoj prestavi na sredino shranjene zemlje, kamera skoči za njim. */
+    private void teleportTo(int index) {
+        List<Field> fields = fieldLayer.getFields();
+        if (index < 0 || index >= fields.size()) return;
+        Field field = fields.get(index);
+        Vector2 c = field.center();
+        tractor.teleport(c.x, c.y);
+        cameraController.jumpToTarget();
+        Region region = regionLayer.regionAt(c.x, c.y);
+        if (region != null) regionLayer.setSelected(region);
+        lastTeleport = index;
+        Gdx.app.log("Teleport", field.name);
+    }
+
+    /**
+     * Traktor način: Space = začni risanje, ESC = odstrani traktor.
+     * Način risanja: Space = postavi točko, Enter = zaključi zemljo (vsaj 3 točke), ESC = prekliči risanje.
+     */
+    private void handleTractorKeys() {
+        boolean esc = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        boolean space = Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
+        boolean enter = Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+            || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_ENTER);
+
+        if (fieldLayer.isDrawing()) {
+            if (esc) {
+                fieldLayer.cancelDrawing(); // točke se zavržejo, nazaj v traktor način
+                cameraController.setZoomLocked(false);
+            } else if (enter) {
+                // finishDrawing zavrne premalo točk ali križajočo zaključno črto; risanje se nadaljuje
+                Field field = fieldLayer.finishDrawing();
+                if (field != null) {
+                    cameraController.setZoomLocked(false);
+                    // takoj shrani s privzetim imenom (da se ne izgubi, če igro zapreš med vpisom),
+                    // nato še enkrat z imenom, ki ga vpiše igralec
+                    FieldStore.save(fieldLayer.getFields(), beginTile);
+                    nameInput.open(field.name, name -> {
+                        field.name = name;
+                        FieldStore.save(fieldLayer.getFields(), beginTile);
+                    });
+                }
+            } else if (space) {
+                Vector2 p = tractor.getPosition();
+                fieldLayer.addPoint(p.x, p.y, camera.zoom);
+            }
+            return;
+        }
+
+        if (esc) {
+            // traktor izgine, kamera se odmakne na celo Slovenijo in spet deluje normalno
+            cameraController.animateShowAll();
+            tractor.dispose();
+            tractor = null;
+        } else if (space) {
+            // risanje: kamera se povsem približa in odmikanje ni mogoče
+            fieldLayer.startDrawing();
+            cameraController.setZoomLocked(true);
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.E) && fieldUnderTractor() != null) {
+            // preimenovanje zemlje, na kateri stoji traktor; ESC ohrani staro ime
+            Field field = fieldUnderTractor();
+            nameInput.open(field.name, field.name, name -> {
+                field.name = name;
+                FieldStore.save(fieldLayer.getFields(), beginTile);
+            });
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.R) && fieldUnderTractor() != null) {
+            // pojavno okno za potrditev; zemlja se odstrani šele ob "Odstrani"
+            Field field = fieldUnderTractor();
+            confirmPopup.open("Res odstranim zemljo \"" + field.name + "\"?", "Odstrani", () -> {
+                fieldLayer.removeField(field);
+                FieldStore.save(fieldLayer.getFields(), beginTile);
+                if (lastTeleport >= fieldLayer.getFields().size()) lastTeleport = -1;
+                Gdx.app.log("Zemlja", "odstranjena: " + field.name);
+            });
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.TAB) && !fieldLayer.getFields().isEmpty()) {
+            teleportTo((lastTeleport + 1) % fieldLayer.getFields().size()); // naslednja zemlja
+        } else {
+            int number = pressedNumber();
+            if (number >= 0) teleportTo(number);
+        }
+    }
+
+    // privzeta pisava podpira samo ASCII, zato brez šumnikov
+    private String hintText() {
+        if (tractor != null && fieldLayer.isDrawing()) {
+            int n = fieldLayer.draftPointCount();
+            String enter = n >= FieldLayer.MIN_POINTS
+                ? "Enter: koncaj zemljo"
+                : "Enter: koncaj zemljo (se " + (FieldLayer.MIN_POINTS - n) + " tock)";
+            String hint = "RISANJE  Space: postavi tocko (" + n + ")   " + enter + "   ESC: preklici risanje";
+            String message = fieldLayer.getMessage(); // npr. zakaj točka ni bila dodana
+            return message != null ? hint + "\n" + message : hint;
+        }
+        if (cameraController.isFollowing() && tractor != null) {
+            StringBuilder hint = new StringBuilder()
+                .append("WASD / puscice: voznja   Shift: hitrost (").append(tractor.getSpeedMode().label).append(")")
+                .append("   Space: risanje zemlje   ESC: odstrani traktor");
+            Field here = fieldUnderTractor();
+            if (here != null) {
+                hint.append("\nNa zemlji: ").append(here.name).append("   E: preimenuj   R: odstrani");
+            }
+            List<Field> fields = fieldLayer.getFields();
+            if (fields.isEmpty()) {
+                hint.append("\n\nTvoje zemlje: se nobene");
+            } else {
+                hint.append("\n\nTvoje zemlje (1-9 ali Tab: teleport):");
+                for (int i = 0; i < Math.min(9, fields.size()); i++) {
+                    hint.append('\n').append(i + 1).append("  ").append(fields.get(i).name);
+                }
+                if (fields.size() > 9) hint.append("\n... in se ").append(fields.size() - 9).append(" (Tab)");
+            }
+            return hint.toString();
+        }
+        return "Klik: izberi regijo   Dvoklik: postavi traktor";
     }
 
     @Override
@@ -101,9 +279,13 @@ public class KiberkmetGame extends ApplicationAdapter {
     @Override
     public void dispose() {
         if (tileManager != null) tileManager.dispose();
+        if (tractor != null) tractor.dispose();
+        if (fieldLayer != null) fieldLayer.dispose();
+        if (nameInput != null) nameInput.dispose();
+        if (confirmPopup != null) confirmPopup.dispose();
+        if (batch != null) batch.dispose();
         if (regionLayer != null) regionLayer.dispose();
         if (regionInfo != null) regionInfo.dispose();
-        if (markerLayer != null) markerLayer.dispose();
         if (attribution != null) attribution.dispose();
     }
 }
