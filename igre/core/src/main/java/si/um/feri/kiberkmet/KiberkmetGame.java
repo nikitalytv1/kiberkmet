@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+import si.um.feri.kiberkmet.api.BackendData;
 import si.um.feri.kiberkmet.tractor.field.Field;
 import si.um.feri.kiberkmet.tractor.field.FieldLayer;
 import si.um.feri.kiberkmet.tractor.field.FieldStore;
@@ -43,6 +44,7 @@ public class KiberkmetGame extends ApplicationAdapter {
     private AttributionLabel attribution;
     private RegionLayer regionLayer;
     private RegionInfoLabel regionInfo;
+    private BackendData backendData;
     private SpriteBatch batch;
     private Tractor tractor; // null, dokler igralec ne dvoklikne na regijo
     private FieldLayer fieldLayer; // narisane zemlje in risanje nove
@@ -87,6 +89,8 @@ public class KiberkmetGame extends ApplicationAdapter {
         beginTile = bt;
         fieldLayer = new FieldLayer();
         FieldStore.load(fieldLayer, bt); // zemlje iz prejšnjih iger
+        backendData = new BackendData();
+        backendData.loadFromEnvironment();
     }
 
     /** Klik izbere regijo, dvoklik v regiji postavi traktor in nanj zaklene kamero. */
@@ -121,6 +125,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         boolean typing = nameInput.isActive() || confirmPopup.isActive();
         boolean justClosed = nameInput.consumeJustClosed() | confirmPopup.consumeJustClosed(); // oba ponastavi
         boolean keysFree = !typing && !justClosed;
+        if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.F5)) backendData.reload();
         if (tractor != null && keysFree) handleTractorKeys();
         if (tractor != null && cameraController.isFollowing() && !typing) {
             tractor.update(Gdx.graphics.getDeltaTime(), camera.zoom); // pred kamero, da ji sledi brez zamika
@@ -266,7 +271,7 @@ public class KiberkmetGame extends ApplicationAdapter {
             }
             return hint.toString();
         }
-        return "Klik: izberi regijo   Dvoklik: postavi traktor";
+        return "Klik: izberi regijo   Dvoklik: postavi traktor   F5: osvezi podatke";
     }
 
     @Override
@@ -286,6 +291,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (batch != null) batch.dispose();
         if (regionLayer != null) regionLayer.dispose();
         if (regionInfo != null) regionInfo.dispose();
+        if (backendData != null) backendData.dispose();
         if (attribution != null) attribution.dispose();
     }
 }
