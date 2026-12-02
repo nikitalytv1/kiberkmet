@@ -267,6 +267,21 @@ public class MapRasterTiles {
         );
     }
 
+    /**
+     * Obratno od {@link #getPixelPosition(double, double, int, int)}: piksli osnovnega nivoja
+     * (os y navzgor) v zemljepisno širino in dolžino (Web Mercator).
+     */
+    public static Geolocation getGeolocation(float x, float y, int beginTileX, int beginTileY) {
+        double scale = Math.pow(2, Constants.ZOOM);
+        double worldX = (x + (double) beginTileX * MapRasterTiles.TILE_SIZE) / scale;
+        double worldY = (Constants.MAP_HEIGHT - y + (double) beginTileY * MapRasterTiles.TILE_SIZE) / scale;
+        double lng = worldX / MapRasterTiles.TILE_SIZE * 360 - 180;
+        // project(): worldY = TILE_SIZE * (0.5 - ln((1+s)/(1-s)) / (4*PI)), s = sin(lat)
+        double k = 4 * Math.PI * (0.5 - worldY / MapRasterTiles.TILE_SIZE);
+        double lat = Math.toDegrees(Math.asin(Math.tanh(k / 2)));
+        return new Geolocation(lat, lng);
+    }
+
     public static Geolocation[][] fetchPath(Geolocation[] geolocations){
         // Example coordinates (longitude, latitude)
         double[][] coordinatesArray = {
