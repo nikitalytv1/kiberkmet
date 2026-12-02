@@ -27,6 +27,29 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
     private final Vector3 before = new Vector3();
     private final Vector3 after = new Vector3();
 
+    /**
+     * Klic ob kliku (ne ob vlečenju) z levim gumbom; koordinate so piksli zemljevida.
+     * count = 1 pri enojnem kliku, 2 pri drugem kliku dvoklika.
+     */
+    public interface TapListener {
+        void onTap(float mapX, float mapY, int count);
+    }
+
+    private TapListener tapListener;
+    private final Vector3 tapPosition = new Vector3();
+
+    public void setTapListener(TapListener listener) {
+        this.tapListener = listener;
+    }
+
+    @Override
+    public boolean tap(float x, float y, int count, int button) {
+        if (tapListener == null || button != Input.Buttons.LEFT) return false;
+        camera.unproject(tapPosition.set(x, y, 0));
+        tapListener.onTap(tapPosition.x, tapPosition.y, count);
+        return true;
+    }
+
     public InputProcessor createInputProcessor() {
         InputAdapter wheel = new InputAdapter() {
             @Override
