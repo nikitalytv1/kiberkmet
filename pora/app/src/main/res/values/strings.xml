@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Kiberkmet</string>
+    <string name="welcome_title">Dobrodošli v Kiberkmet</string>
+    <string name="welcome_subtitle">Digitalni dvojček za kmetijstvo</string>
 </resources>
