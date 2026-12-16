@@ -6,7 +6,15 @@ import com.badlogic.gdx.utils.Disposable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Properties;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /** Prijava v spletni API in celotni podatki uporabnikovih parcel, brez izrisa. */
 public class BackendData implements Disposable {
@@ -14,6 +22,7 @@ public class BackendData implements Disposable {
     private final String apiUrl;
     private JSONObject user;
     private JSONArray parcels = new JSONArray();
+    private Consumer<JSONArray> onParcelsChanged;
     private String accessToken;
     private String refreshToken;
     private String status = "Uporabnik ni prijavljen.";
@@ -31,12 +40,45 @@ public class BackendData implements Disposable {
     public void loadFromEnvironment() {
         String email = System.getenv("KIBERKMET_EMAIL");
         String password = System.getenv("KIBERKMET_PASSWORD");
+        if (email == null && password == null) {
+            try {
+                Properties login = projectLogin();
+                email = login.getProperty("KIBERKMET_EMAIL");
+                password = login.getProperty("KIBERKMET_PASSWORD");
+            } catch (IOException e) {
+                fail("Datoteke kiberkmet/.env ni mogoce prebrati.", false);
+                return;
+            }
+        }
         if (email == null || email.trim().isEmpty() || password == null || password.isEmpty()) {
-            status = "Za pridobitev parcel nastavi KIBERKMET_EMAIL in KIBERKMET_PASSWORD.";
+            status = "V kiberkmet/.env nastavi KIBERKMET_EMAIL in KIBERKMET_PASSWORD.";
             Gdx.app.log("Backend", status);
             return;
         }
         login(email, password);
+    }
+
+    /** Gradle zažene igro iz igre/assets. Preberemo samo prijavni par iz korena projekta. */
+    private static Properties projectLogin() throws IOException {
+        Properties login = new Properties();
+        Path dir = Paths.get("").toAbsolutePath();
+        for (int i = 0; i <= 2 && dir != null; i++, dir = dir.getParent()) {
+            Path file = dir.resolve(".env");
+            if (!Files.isRegularFile(dir.resolve("igre/settings.gradle")) || !Files.isRegularFile(file)) continue;
+            for (String line : Files.readAllLines(file)) {
+                String[] pair = line.split("=", 2);
+                String key = pair[0].trim();
+                if (pair.length != 2 || !(key.equals("KIBERKMET_EMAIL") || key.equals("KIBERKMET_PASSWORD"))) continue;
+                String value = pair[1].trim();
+                if (value.length() >= 2 && (value.startsWith("\"") && value.endsWith("\"")
+                    || value.startsWith("'") && value.endsWith("'"))) {
+                    value = value.substring(1, value.length() - 1);
+                }
+                login.setProperty(key, value);
+            }
+            break;
+        }
+        return login;
     }
 
     /** Uporabi isti racun kot spletna aplikacija. Ob menjavi racuna pocisti stare podatke. */
@@ -66,9 +108,22 @@ public class BackendData implements Disposable {
     }
 
     public void reload() {
-        if (loading || user == null) return;
+        if (loading) return;
+        if (user == null) {
+            loadFromEnvironment();
+            return;
+        }
         loading = true;
         fetchParcels(true);
+    }
+
+    public void setOnParcelsChanged(Consumer<JSONArray> listener) {
+        onParcelsChanged = listener;
+    }
+
+    private void setParcels(JSONArray data) {
+        parcels = data;
+        if (onParcelsChanged != null) onParcelsChanged.accept(data);
     }
 
     private void fetchParcels(boolean allowRefresh) {
@@ -81,9 +136,10 @@ public class BackendData implements Disposable {
                 fail("Pridobivanje parcel ni uspelo (HTTP " + code + ").", code == 401);
             } else {
                 // Ohranimo celoten odgovor: geometrijo, analize, cropPlans in vsa ostala polja.
-                parcels = new JSONArray(json);
+                setParcels(new JSONArray(json));
                 loading = false;
-                status = "Pridobljenih parcel: " + parcels.length() + " (" + user.optString("name") + ").";
+                status = "Osvezeno ob " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+                    + "   Pridobljenih parcel: " + parcels.length();
                 Gdx.app.log("Backend", status);
             }
         });
@@ -162,7 +218,7 @@ public class BackendData implements Disposable {
         if (request != null) Gdx.net.cancelHttpRequest(request);
         request = null;
         user = null;
-        parcels = new JSONArray();
+        setParcels(new JSONArray());
         accessToken = null;
         refreshToken = null;
         loading = false;
