@@ -210,6 +210,15 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
         camera.update();
     }
 
+    /** Približa parcelo z nekaj prostora okoli njenih mej. */
+    public void showArea(Rectangle area) {
+        cancelFly();
+        camera.position.set(area.x + area.width / 2f, area.y + area.height / 2f, 0);
+        camera.zoom = 1.6f * Math.max(area.width / camera.viewportWidth, area.height / camera.viewportHeight);
+        clamp();
+        camera.update();
+    }
+
     /**
      * Največji odmik med sledenjem: cela regija (širina in višina) gre na zaslon.
      * Izračuna se sproti, ker se velikost okna lahko spremeni.

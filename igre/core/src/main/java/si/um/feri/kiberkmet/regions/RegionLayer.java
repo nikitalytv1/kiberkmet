@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.Disposable;
 import java.util.Collections;
 import java.util.List;
 
+import si.um.feri.kiberkmet.map.MapPolygon;
 import si.um.feri.kiberkmet.map.TileManager;
 
 /** Izriše statistične regije kot barvna območja in omogoča izbiro regije s klikom. */
@@ -78,10 +79,7 @@ public class RegionLayer implements Disposable {
             if (r == selected) alpha = Math.max(alpha, SELECTED_MIN_ALPHA);
             if (alpha <= 0f) continue;
             shapes.setColor(tmp.set(r.color).mul(1f, 1f, 1f, alpha));
-            float[] t = r.triangles;
-            for (int i = 0; i < t.length; i += 6) {
-                shapes.triangle(t[i], t[i + 1], t[i + 2], t[i + 3], t[i + 4], t[i + 5]);
-            }
+            for (MapPolygon part : r.parts) part.fill(shapes);
         }
         // meje: širina v pikslih zaslona, zato pomnožimo z zoomom
         for (Region r : regions) {
@@ -99,17 +97,7 @@ public class RegionLayer implements Disposable {
     }
 
     private void drawBorders(Region r, float width) {
-        for (Region.Part part : r.parts) {
-            drawRing(part.outer, width);
-            for (float[] hole : part.holes) drawRing(hole, width);
-        }
-    }
-
-    private void drawRing(float[] ring, float width) {
-        for (int i = 0, n = ring.length; i < n; i += 2) {
-            int j = (i + 2) % n;
-            shapes.rectLine(ring[i], ring[i + 1], ring[j], ring[j + 1], width);
-        }
+        for (MapPolygon part : r.parts) part.outline(shapes, width);
     }
 
     @Override

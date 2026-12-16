@@ -16,7 +16,12 @@ email in geslo; metoda `login(email, password)` prej pocisti podatke prejsnje se
 
 Za preizkus najprej zazeni backend in njegovo podatkovno bazo. Pri uporabi Dockerja
 iz korenske mape `kiberkmet` uporabi `docker compose up -d db backend`.
-Nato v PowerShellu iz mape `igre` nastavi racun, ki ga ze uporabljas na spletu:
+V datoteki `.env` v korenski mapi `kiberkmet` nastavi `KIBERKMET_EMAIL` in
+`KIBERKMET_PASSWORD` za svoj spletni račun. Iz mape `igre` poženi
+`.\gradlew.bat lwjgl3:run`. Datoteke `.env` ne dodajaj v Git.
+
+Če želiš podatke vnesti samo za trenutni zagon, jih lahko nastaviš v PowerShellu.
+Prijavni par iz okolja ima prednost pred datoteko. Za menjavo računa igro znova zaženi.
 
 ```powershell
 $env:KIBERKMET_EMAIL = Read-Host "E-posta"
@@ -30,17 +35,42 @@ Privzeti osnovni naslov je `http://localhost:5001`, skladno z Docker preslikavo
 vrat `5001:5000`. Za neposreden zagon Node.js na vratih 5000 pred zagonom igre
 nastavi `$env:KIBERKMET_API_URL = "http://localhost:5000"`.
 
-Pridobivanje tece v ozadju. Podatki se za zdaj ne izrisujejo in ne shranjujejo
-na disk. V pomnilniku so na voljo prek `backendData.getUser()` in
+Pridobivanje teče v ozadju. Spletne parcele ostanejo v pomnilniku in so
+ločene od zemljišč, narisanih s traktorjem. Podatki so na voljo prek `backendData.getUser()` in
 `backendData.getParcels()`. Ohranjen je celoten odgovor `/api/parcele`, vkljucno z
 GeoJSON geometrijo, imenom, barvo, rabo tal, povrsino, `analysis`, `cropPlans`
 in ostalimi polji, ki jih vrne backend. Getterja vrneta kopijo podatkov.
 
-V konzoli se izpise samo stanje in stevilo pridobljenih parcel. `F5` ponovno
-pridobi podatke istega racuna. Ob poteku dostopnega zetona klient uporabi
+V igri se prikaže čas zadnje uspešne osvežitve ali napaka. `F5` ponovno
+pridobi podatke istega računa. Brez veljavne prijave poskusi prijavo znova.
+Ob poteku dostopnega zetona klient uporabi
 `POST /api/users/refresh` in zahtevo ponovi enkrat. Ob neveljavni seji pocisti
-podatke uporabnika. Geslo in zetoni se ne zapisujejo v datoteke ali dnevnik.
-Ce prijavnih spremenljivk ni, igra deluje naprej brez pridobivanja parcel.
+podatke uporabnika. Igra gesla in žetonov ne zapisuje v datoteke ali dnevnik.
+Če prijavnih podatkov ni, igra deluje naprej brez pridobivanja parcel.
+
+## Prikaz parcel na zemljevidu
+
+Po prijavi in po vsaki uspešni osvežitvi s `F5` igra zamenja seznam prikazanih parcel.
+Če osvežitev zaradi izpada povezave ne uspe, ostane zadnji uspešen prikaz.
+Ob odjavi ali menjavi uporabnika se prejšnje parcele odstranijo.
+
+`MapPolygon` pretvori oglišča GeoJSON iz zapisa `[dolžina, širina]` v koordinate
+zemljevida. `ParcelLayer` nariše polprosojen poligon z obrobo. Zelo majhne
+parcele so pri oddaljenem pogledu označene s piko. S tipko `P` v načinu brez
+traktorja približaš naslednjo parcelo. `F5` ohrani pogled.
+
+Igra šteje tudi parcele zunaj območja zemljevida Slovenije, ki jih kamera ne more
+prikazati. Če API za parcelo vrne površino 0, se izriše samo njen obris.
+
+| Vrsta rabe (`typeOfUse`) | Barva |
+| --- | --- |
+| Njiva | zlato rumena |
+| Travnik | svetlo zelena |
+| Vinograd | vijolična |
+| Sadovnjak | oranžna |
+| Gozd | temno zelena |
+| Vrt | turkizna |
+| Ostalo ali neznana raba | siva |
 
 A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
 
