@@ -1,0 +1,6 @@
+package si.um.feri.kiberkmet.map;
+
+// Kopiraj v Keys.java in vstavi svoj Geoapify ključ (https://myprojects.geoapify.com)
+public class Keys {
+    public static final String GEOAPIFY = "";
+}
