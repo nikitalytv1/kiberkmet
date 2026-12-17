@@ -17,3 +17,4 @@ target_link_libraries(pipr PRIVATE Threads::Threads)
 
 add_executable(test_sha256 src/test_sha256.cpp)
 add_executable(test_block src/test_block.cpp)
+add_executable(test_blockchain src/test_blockchain.cpp)
