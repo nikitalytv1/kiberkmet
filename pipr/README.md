@@ -15,6 +15,7 @@ macOS/Linux:
 
     ./build/pipr
     ./build/test_sha256
+    ./build/test_block
 
 Windows (Visual Studio):
 
