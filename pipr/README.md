@@ -16,8 +16,11 @@ macOS/Linux:
     ./build/pipr
     ./build/test_sha256
     ./build/test_block
+    ./build/test_blockchain
 
 Windows (Visual Studio):
 
     build\Release\pipr.exe
     build\Release\test_sha256.exe
+    build\Release\test_block.exe
+    build\Release\test_blockchain.exe
