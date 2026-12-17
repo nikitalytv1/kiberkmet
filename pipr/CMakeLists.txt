@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.16)
+project(pipr CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Meritve delamo v Release!!!
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+find_package(Threads REQUIRED)
+find_package(MPI)
+
+add_executable(pipr src/main.cpp)
+target_link_libraries(pipr PRIVATE Threads::Threads)
+
+add_executable(test_sha256 src/test_sha256.cpp)
