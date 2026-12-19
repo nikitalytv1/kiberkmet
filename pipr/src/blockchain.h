@@ -19,7 +19,11 @@ public:
     size_t size() const { return chain_.size(); }
     const std::vector<Block>& blocks() const { return chain_; }
 
-    void add(const Block& block) { chain_.push_back(block); }
+    bool add(const Block& block) {
+        if (!block.isValid(last())) return false;
+        chain_.push_back(block);
+        return true;
+    }
 
 private:
     std::vector<Block> chain_;
