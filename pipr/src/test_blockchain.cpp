@@ -8,7 +8,49 @@ static void check(bool ok, const char* name) {
     if (!ok) ++failures;
 }
 
+// Doda count blokov, med katerimi preteče po step sekund.
+static void addBlocks(Blockchain& chain, int count, int64_t step) {
+    for (int i = 0; i < count; ++i) {
+        const Block& prev = chain.last();
+        Block b(prev.index + 1, "podatek", prev.timestamp + step, prev.hash,
+                chain.nextDifficulty(), 0, "");
+        b.hash = b.calculateHash();
+        if (!chain.add(b)) ++failures;
+    }
+}
+
+// Težavnost po prvih 10 blokih pri danem razmiku med bloki.
+static int difficultyAfterInterval(int initial, int64_t step) {
+    Blockchain chain(initial, 1700000000);
+    addBlocks(chain, 10, step);
+    return chain.nextDifficulty();
+}
+
+static void testDifficulty() {
+    Blockchain chain(3, 1700000000);
+    check(chain.nextDifficulty() == 3, "difficulty after genesis is initial");
+    addBlocks(chain, 9, 1);
+    check(chain.nextDifficulty() == 3, "difficulty unchanged before interval ends");
+    addBlocks(chain, 1, 1);
+    check(chain.nextDifficulty() == 4, "fast blocks increase difficulty by 1");
+    addBlocks(chain, 1, 1);
+    check(chain.last().difficulty == 4 && chain.nextDifficulty() == 4,
+          "new difficulty holds until next interval");
+    addBlocks(chain, 9, 30);
+    check(chain.nextDifficulty() == 3, "slow blocks decrease difficulty by 1");
+
+    // Med blokoma 1 in 10 je 9 razmikov; meji sta 50 s in 200 s.
+    check(difficultyAfterInterval(3, 10) == 3, "on-target blocks keep difficulty");
+    check(difficultyAfterInterval(3, 5) == 4, "45 s -> increase");
+    check(difficultyAfterInterval(3, 6) == 3, "54 s -> keep");
+    check(difficultyAfterInterval(3, 22) == 3, "198 s -> keep");
+    check(difficultyAfterInterval(3, 23) == 2, "207 s -> decrease");
+    check(difficultyAfterInterval(0, 30) == 0, "difficulty never below 0");
+}
+
 int main() {
+    testDifficulty();
+
     Blockchain chain(2, 1700000000);
 
     check(chain.size() == 1, "new chain has only genesis block");

@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <ctime>
 #include <vector>
@@ -7,6 +8,10 @@
 
 class Blockchain {
 public:
+    static constexpr int64_t BLOCK_GENERATION_INTERVAL = 10;      // ciljni čas bloka v sekundah
+    static constexpr int64_t DIFFICULTY_ADJUSTMENT_INTERVAL = 10; // prilagoditev na toliko blokov
+    static constexpr int MAX_DIFFICULTY = 64;                     // hash ima 64 šestnajstiških znakov
+
     explicit Blockchain(int initialDifficulty = 1,
                         int64_t genesisTimestamp = static_cast<int64_t>(std::time(nullptr))) {
         Block genesis(0, "Genesis block", genesisTimestamp, "0", initialDifficulty, 0, "");
@@ -39,6 +44,22 @@ public:
         if (!block.isValid(last())) return false;
         chain_.push_back(block);
         return true;
+    }
+
+    // Težavnost, s katero je treba rudariti naslednji blok.
+    // Spremeni se samo na vsakih DIFFICULTY_ADJUSTMENT_INTERVAL blokov.
+    int nextDifficulty() const {
+        const Block& latest = last();
+        if (latest.index == 0 || latest.index % DIFFICULTY_ADJUSTMENT_INTERVAL != 0)
+            return latest.difficulty;
+
+        const Block& adjustment = chain_[chain_.size() - DIFFICULTY_ADJUSTMENT_INTERVAL];
+        const int64_t expected = BLOCK_GENERATION_INTERVAL * DIFFICULTY_ADJUSTMENT_INTERVAL;
+        const int64_t actual = latest.timestamp - adjustment.timestamp;
+
+        if (actual < expected / 2) return std::min(adjustment.difficulty + 1, MAX_DIFFICULTY);
+        if (actual > expected * 2) return std::max(adjustment.difficulty - 1, 0);
+        return adjustment.difficulty;
     }
 
 private:
