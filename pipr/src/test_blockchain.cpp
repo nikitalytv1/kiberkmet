@@ -23,7 +23,22 @@ int main() {
 
     Block next(1, "podatek", 1700000010, g.hash, 2, 0, "");
     next.hash = next.calculateHash();
-    chain.add(next);
+    Block invalid = next;
+    invalid.index = 2;
+    invalid.hash = invalid.calculateHash();
+    check(!chain.add(invalid), "reject skipped index");
+
+    invalid = next;
+    invalid.prevHash = "0";
+    invalid.hash = invalid.calculateHash();
+    check(!chain.add(invalid), "reject wrong previous hash");
+
+    invalid = next;
+    invalid.data = "spremenjen podatek";
+    check(!chain.add(invalid), "reject hash mismatch after data change");
+    check(chain.size() == 1, "rejected blocks are not added");
+
+    check(chain.add(next), "accept valid block");
 
     check(chain.size() == 2, "size is 2 after add");
     check(chain.last().index == 1, "last block has index 1");

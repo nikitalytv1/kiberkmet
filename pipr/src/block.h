@@ -41,4 +41,10 @@ struct Block {
     std::string calculateHash() const {
         return computeHash(index, data, timestamp, prevHash, difficulty, nonce);
     }
+
+    bool isValid(const Block& previous) const {
+        return index > previous.index && index == previous.index + 1
+            && prevHash == previous.hash
+            && hash == calculateHash();
+    }
 };
