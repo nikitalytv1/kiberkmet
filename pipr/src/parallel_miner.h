@@ -3,21 +3,16 @@
 #include <atomic>
 #include <cstdint>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "block.h"
+#include "thread_count.h"
 
 // Ali se hash začne z vsaj difficulty ničlami.
 inline bool meetsDifficulty(const std::string& hash, int difficulty) {
     if (difficulty <= 0) return true;
     const size_t zeros = static_cast<size_t>(difficulty);
     return hash.size() >= zeros && hash.find_first_not_of('0') >= zeros;
-}
-
-// Privzeto ena nit na logično jedro.
-inline unsigned defaultThreadCount() {
-    return std::max(1u, std::thread::hardware_concurrency());
 }
 
 // Večnitno iskanje žetona (Proof-of-Work).
