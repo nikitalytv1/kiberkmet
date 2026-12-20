@@ -10,6 +10,13 @@ static void check(bool ok, const std::string& name) {
 }
 
 int main() {
+    std::cout << "Samodejno izbrano stevilo niti: " << defaultThreadCount() << "\n";
+    check(threadsPerProcess(8, 1, 8) == 8, "one process uses all available cores");
+    check(threadsPerProcess(8, 2, 8) == 4, "two local processes share eight cores");
+    check(threadsPerProcess(8, 2, 2) == 2, "respect CPU affinity");
+    check(threadsPerProcess(4, 8, 4) == 1, "at least one thread per process");
+    check(threadsPerProcess(0, 1, 0) == 1, "unknown CPU count falls back to one");
+
     check(meetsDifficulty("00ab", 2), "two zeros meet difficulty 2");
     check(!meetsDifficulty("00ab", 3), "two zeros do not meet difficulty 3");
     check(meetsDifficulty("ab", 0), "any hash meets difficulty 0");
