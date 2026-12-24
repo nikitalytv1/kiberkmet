@@ -39,6 +39,57 @@ python prenesi_zbirke.py vse              # vse štiri, ~6,4 GB
 
 PlantVillage se prenese z delnim klonom (samo potrebne mape, brez zgodovine), CD&S kot zip z OSF. PlantDoc se prenaša sliko za sliko, ker ima 25 imen z znaki, ki jih Windows ne dovoli (npr. `slika.jpeg?itok=x.jpg`); ti znaki se zamenjajo z `_`, predolga ali podvojena imena pa dobijo kratek hash. Že prenesena zbirka se preskoči.
 
+## Učna, validacijska in testna množica
+
+```
+python pripravi_mnozice.py
+```
+
+Potrebuje vse štiri zbirke in `poskodbe.csv` (je v Gitu, glej [Stopnja kakovosti](#stopnja-kakovosti)). Zapiše `mnozice.csv`, ki za vsako sliko pove množico, rastlino, bolezen in kakovost. Slik ne premika. Razdelitev je ob istih slikah vedno enaka.
+
+| Množica | Slik | Vsebina | Namen |
+| --- | --- | --- | --- |
+| `ucna` | 8.581 | PlantVillage + CD&S, 70 % | učenje |
+| `validacijska` | 1.810 | PlantVillage + CD&S, 15 % | izbira nastavitev in najboljše epohe |
+| `testna` | 1.787 | PlantVillage + CD&S, 15 % | končna meritev |
+| `test_plantdoc` | 715 | ves PlantDoc | meritev na slikah iz narave |
+| `test_lastni` | – | lastne fotografije v `slike/lastne/<rastlina>/<kakovost>/` | končni preizkus |
+
+Kako preprečimo, da bi bila ista rastlina v učni in testni množici:
+
+- **Dvojniki:** odstranjenih je 532 enakih datotek. Večina je iz CD&S, kjer so iste slike v `original` in `resnost`, zato njihove razdelitve train/test ne uporabljamo.
+- **Nasprotujoče si oznake:** odstranjenih je 20 slik, ki se pojavijo pod dvema boleznima ali ocenama resnosti.
+- **Isti list:** PlantVillage ima več fotografij istega lista. Vse gredo v isto množico, po seznamu avtorjev `leaf-map.json`. Za koruzo in zdravo trto seznama ni, pri CD&S prav tako ne; tam gredo skupaj slike z zaporednimi številkami (po 10). To puščanje podatkov zmanjša, ne izključi pa ga povsem.
+
+### Stopnja kakovosti
+
+| Slike | Kako dobijo oznako |
+| --- | --- |
+| zdravi listi | *zdrava* |
+| CD&S z oceno resnosti | 1–2 *blaga*, 3–5 *huda* (`KAKOVOST_IZ_RESNOSTI`) |
+| bolni listi PlantVillage | poškodovanega manj kot 10 % lista *blaga*, sicer *huda* (`MEJA_HUDA`) |
+| lastne fotografije | po mapi, v katero jih damo |
+
+Delež poškodb pri PlantVillage oceni `ocena_poskodb.py`: list vzame iz slike z odstranjenim ozadjem, za poškodovane šteje rjave, sive, rdečkaste in skoraj črne točke. Rezultat je v `poskodbe.csv`. Za spremembo meje zadošča ponovni zagon `pripravi_mnozice.py`; ponovna ocena ni potrebna. Če jo vseeno želimo:
+
+```
+pip install -r requirements.txt
+python prenesi_zbirke.py plantvillage-maske    # ~93 MB
+python ocena_poskodb.py
+```
+
+| Učna množica | zdrava | blaga | huda | brez oznake |
+| --- | --- | --- | --- | --- |
+| koruza | 815 | 863 | 1.790 | 741 |
+| krompir | 108 | 549 | 859 | 0 |
+| trta | 297 | 1.772 | 781 | 6 |
+
+Omejitve:
+
+- Oznake PlantVillage so **samodejne in približne**, ne ocena strokovnjaka. Na oko je bil pregledan le vzorec 80 slik, zato naj skupina preveri še svojega. Blizu meje (8–12 %, 1.281 slik) so nezanesljive, pri koruzi včasih štejejo svetlo srednjo žilo. V poročilu to navedemo.
+- Meji pri CD&S in PlantVillage sta določeni različno, zato *blaga* v obeh zbirkah ne pomeni povsem istega.
+- Brez oznake so CD&S `original` in bolni listi PlantDoc. Za meritev kakovosti v naravi je treba bolne liste PlantDoc (646 slik) označiti ročno.
+- Zdrave koruze s polja ni, zato se model lahko delno zanaša na ozadje. Rezultat preverimo na lastnih fotografijah.
 ## Struktura po prenosu
 
 ```
