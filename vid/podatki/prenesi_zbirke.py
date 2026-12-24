@@ -2,8 +2,9 @@
 
 Uporaba (iz mape vid/podatki):
     python prenesi_zbirke.py                       # PlantVillage + PlantDoc (~410 MB)
+    python prenesi_zbirke.py plantvillage-maske    # bolni listi brez ozadja, za ocena_kakovosti.py (~93 MB)
     python prenesi_zbirke.py cds-resnost           # samo CD&S z oceno resnosti (~2,4 GB)
-    python prenesi_zbirke.py vse                   # vse zbirke (~6,4 GB)
+    python prenesi_zbirke.py vse                   # vse zbirke (~6,5 GB)
 
 Slike se shranijo v mapo slike/, ki je v .gitignore. Že prenesena zbirka se preskoči.
 Potrebna sta samo Python 3.8+ in git.
@@ -81,20 +82,26 @@ def _git_del(repo: str, mape: list, cilj: Path) -> None:
         _odstrani(klon)
 
 
-def prenesi_plantvillage() -> None:
-    cilj = CILJ / "plantvillage"
+def prenesi_plantvillage(vrsta: str = "color", ime: str = "plantvillage", razredi: list = PLANTVILLAGE_RAZREDI) -> None:
+    cilj = CILJ / ime
     if cilj.exists():
-        print("PlantVillage že obstaja, preskočeno.")
+        print(f"{ime} že obstaja, preskočeno.")
         return
-    print("Prenašam PlantVillage (11 razredov, ~10.000 slik, ~160 MB) ...")
-    zacasno = cilj.with_name("plantvillage.tmp")
+    print(f"Prenašam {ime} ({len(razredi)} razredov) ...")
+    zacasno = cilj.with_name(ime + ".tmp")
     if zacasno.exists():
         _odstrani(zacasno)
     zacasno.mkdir(parents=True)
-    _git_del(PLANTVILLAGE_REPO, [f"raw/color/{r}" for r in PLANTVILLAGE_RAZREDI], zacasno)
-    # raw/color/<razred> -> plantvillage/<razred>
-    (zacasno / "raw" / "color").rename(cilj)
+    _git_del(PLANTVILLAGE_REPO, [f"raw/{vrsta}/{r}" for r in razredi], zacasno)
+    # raw/<vrsta>/<razred> -> <ime>/<razred>
+    (zacasno / "raw" / vrsta).rename(cilj)
     _odstrani(zacasno)
+
+
+def prenesi_plantvillage_maske() -> None:
+    """Iste slike z odstranjenim ozadjem; samo bolni listi, za oceno kakovosti (~93 MB)."""
+    prenesi_plantvillage("segmented", "plantvillage_maske",
+                         [r for r in PLANTVILLAGE_RAZREDI if not r.endswith("healthy")])
 
 
 def prenesi_plantdoc() -> None:
@@ -179,6 +186,7 @@ def prenesi_cds(kljuc: str) -> None:
 
 ZBIRKE = {
     "plantvillage": prenesi_plantvillage,
+    "plantvillage-maske": prenesi_plantvillage_maske,
     "plantdoc": prenesi_plantdoc,
     "cds-resnost": lambda: prenesi_cds("cds-resnost"),
     "cds-original": lambda: prenesi_cds("cds-original"),
