@@ -2,34 +2,46 @@ package si.um.feri.kiberkmet
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.pm.PackageManager.PERMISSION_GRANTED
-import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import si.um.feri.kiberkmet.databinding.ActivityMainBinding
+import si.um.feri.kiberkmet.databinding.ItemSensorBinding
 import java.text.DateFormat
 import java.util.Date
 
-/** Pozdravni zaslon: rastlina enkrat zraste in nato miruje. Pod njo je zajem podatkov. */
+/** Rastlina enkrat zraste in nato miruje. Pod njo je za vsak vir podatkov stikalo, interval in rezultat. */
 class MainActivity : AppCompatActivity() {
 
-    private enum class Source { BATTERY, LIGHT, VIBRATION }
-
     private lateinit var binding: ActivityMainBinding
+    private lateinit var settings: CaptureSettings
+    private lateinit var rows: Map<DataSource, ItemSensorBinding>
     private var captureJob: Job? = null
-    private var pendingSource: Source? = null // kaj zajeti, ko uporabnik dovoli lokacijo
-    private val requestLocation = registerForActivityResult(
+
+    // Kaj je uporabnik želel, ko smo ga vprašali za lokacijo: vir in ali naj se zajem ponavlja
+    private var pendingSource: DataSource? = null
+    private var pendingRepeat = false
+
+    private val requestPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
+    ) {
         val source = pendingSource
         pendingSource = null
-        if (permissions.values.none { it }) binding.captureResult.setText(R.string.capture_permission)
-        else if (source != null) capture(source)
+        when {
+            source == null -> Unit
+            !hasLocation() -> rows.getValue(source).result.setText(R.string.capture_permission)
+            pendingRepeat -> rows.getValue(source).enabled.isChecked = true
+            else -> captureNow(source)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,11 +49,24 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        pendingSource = savedInstanceState?.getString(PENDING_SOURCE)?.let(Source::valueOf)
+        settings = CaptureSettings(this)
+        rows = mapOf(
+            DataSource.BATTERY to binding.battery,
+            DataSource.LIGHT to binding.light,
+            DataSource.VIBRATION to binding.vibration
+        )
+        rows.forEach { (source, row) -> setUpRow(source, row) }
 
-        binding.batteryButton.setOnClickListener { onCaptureClick(Source.BATTERY) }
-        binding.lightButton.setOnClickListener { onCaptureClick(Source.LIGHT) }
-        binding.vibrationButton.setOnClickListener { onCaptureClick(Source.VIBRATION) }
+        pendingSource = savedInstanceState?.getString(PENDING_SOURCE)?.let(DataSource::valueOf)
+        pendingRepeat = savedInstanceState?.getBoolean(PENDING_REPEAT) ?: false
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                CaptureStore.latest.collect { results ->
+                    results.forEach { (source, result) -> showResult(source, result) }
+                }
+            }
+        }
 
         // Ob vrtenju zaslona LottieAnimationView sam obnovi napredek
         if (savedInstanceState == null) {
@@ -49,86 +74,115 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(PENDING_SOURCE, pendingSource?.name)
-    }
-
-    private fun onCaptureClick(source: Source) {
-        if (checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED) {
-            capture(source)
+    override fun onStart() {
+        super.onStart()
+        if (hasLocation()) {
+            CaptureService.sync(this) // nadaljuje zajem, če je Android vmes ukinil aplikacijo
         } else {
-            pendingSource = source
-            requestLocation.launch(arrayOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION))
+            rows.values.forEach { it.enabled.isChecked = false } // dovoljenje je bilo odvzeto
         }
     }
 
-    private fun capture(source: Source) {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_SOURCE, pendingSource?.name)
+        outState.putBoolean(PENDING_REPEAT, pendingRepeat)
+    }
+
+    private fun setUpRow(source: DataSource, row: ItemSensorBinding) {
+        val setting = settings[source]
+        row.title.setText(source.title)
+        row.enabled.contentDescription = getString(source.title) // za bralnik zaslona
+        row.amount.setText(setting.amount)
+        row.unit.setSelection(setting.unit.ordinal)
+        row.enabled.isChecked = setting.enabled
+        setIntervalEditable(row, !setting.enabled)
+
+        row.enabled.setOnCheckedChangeListener { _, checked -> onToggle(source, row, checked) }
+        row.captureNow.setOnClickListener {
+            if (hasLocation()) captureNow(source) else askForLocation(source, repeat = false)
+        }
+    }
+
+    private fun onToggle(source: DataSource, row: ItemSensorBinding, checked: Boolean) {
+        if (checked == settings[source].enabled) return // stikalo smo le vrnili na shranjeno stanje
+        val setting = readRow(row, enabled = checked)
+        if (checked && setting.intervalMillis == null) {
+            row.amount.error = getString(R.string.interval_invalid)
+            row.enabled.isChecked = false
+            return
+        }
+        if (checked && !hasLocation()) {
+            row.enabled.isChecked = false
+            askForLocation(source, repeat = true)
+            return
+        }
+        row.amount.error = null
+        settings[source] = setting
+        setIntervalEditable(row, !checked)
+        CaptureService.sync(this)
+    }
+
+    private fun readRow(row: ItemSensorBinding, enabled: Boolean) = CaptureSetting(
+        enabled, row.amount.text.toString().trim(), IntervalUnit.entries[row.unit.selectedItemPosition]
+    )
+
+    private fun setIntervalEditable(row: ItemSensorBinding, editable: Boolean) {
+        row.amount.isEnabled = editable
+        row.unit.isEnabled = editable
+    }
+
+    private fun hasLocation() = checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED
+
+    private fun askForLocation(source: DataSource, repeat: Boolean) {
+        pendingSource = source
+        pendingRepeat = repeat
+        var permissions = arrayOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+        // Zajem deluje tudi brez tega dovoljenja, le obvestilo o njem ni vidno
+        if (repeat && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permissions += POST_NOTIFICATIONS
+        requestPermissions.launch(permissions)
+    }
+
+    private fun captureNow(source: DataSource) {
         captureJob = lifecycleScope.launch {
-            setButtonsEnabled(false)
+            rows.values.forEach { it.captureNow.isEnabled = false }
+            rows.getValue(source).result.setText(R.string.capture_measure)
             try {
-                binding.captureResult.setText(R.string.capture_measure)
-                val value = measure(source) ?: return@launch
-                binding.captureResult.setText(R.string.capture_wait)
-                showResult(captureData(value))
+                CaptureStore.publish(source, capture(source))
             } finally {
-                setButtonsEnabled(true)
+                rows.values.forEach { it.captureNow.isEnabled = true }
+                showResult(source, CaptureStore.latest.value[source])
             }
         }
     }
 
-    /** Vrne besedilo z izmerjeno vrednostjo; če meritve ni, izpiše razlog in vrne null. */
-    private suspend fun measure(source: Source): String? {
-        val (result, format) = when (source) {
-            Source.BATTERY -> return measureBattery()
-            Source.LIGHT -> readLight() to R.string.light_value
-            Source.VIBRATION -> readVibration() to R.string.vibration_value
+    private fun showResult(source: DataSource, result: CaptureResult?) {
+        rows.getValue(source).result.text = when (result) {
+            null -> getString(R.string.capture_none)
+            is CaptureResult.Failure -> getString(result.reason)
+            is CaptureResult.Success -> {
+                val data = result.data
+                val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM)
+                getString(
+                    R.string.capture_result, getString(source.format, data.value),
+                    time.format(Date(data.timestampMillis)), data.latitude, data.longitude
+                )
+            }
         }
-        when (result) {
-            is SensorResult.Value -> return getString(format, result.value)
-            SensorResult.Missing -> binding.captureResult.setText(R.string.sensor_missing)
-            SensorResult.NoData -> binding.captureResult.setText(R.string.sensor_failed)
-        }
-        return null
-    }
-
-    private fun measureBattery(): String? {
-        val level = getSystemService(BatteryManager::class.java)
-            ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        if (level == null || level !in 0..100) {
-            binding.captureResult.setText(R.string.battery_failed)
-            return null
-        }
-        return getString(R.string.battery_value, level)
-    }
-
-    private fun showResult(data: CapturedData<String>?) {
-        if (data == null) {
-            binding.captureResult.setText(R.string.capture_failed)
-            return
-        }
-        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM)
-        binding.captureResult.text = getString(
-            R.string.capture_result, data.value, format.format(Date(data.timestampMillis)),
-            data.latitude, data.longitude
-        )
-    }
-
-    private fun setButtonsEnabled(enabled: Boolean) {
-        binding.batteryButton.isEnabled = enabled
-        binding.lightButton.isEnabled = enabled
-        binding.vibrationButton.isEnabled = enabled
     }
 
     override fun onStop() {
-        if (captureJob?.isActive == true) {
-            captureJob?.cancel()
-            binding.captureResult.setText(R.string.capture_hint)
+        captureJob?.cancel() // samo ročni zajem; ponavljajoči teče naprej v CaptureService
+        // Vpisan, a še ne vklopljen interval naj preživi vrtenje zaslona in izhod
+        rows.forEach { (source, row) ->
+            val setting = readRow(row, enabled = false)
+            if (!settings[source].enabled && setting.intervalMillis != null) settings[source] = setting
         }
         super.onStop()
     }
 
     private companion object {
         const val PENDING_SOURCE = "pendingSource"
+        const val PENDING_REPEAT = "pendingRepeat"
     }
 }

@@ -2,19 +2,34 @@
     <string name="app_name">Kiberkmet</string>
     <string name="welcome_title">Dobrodošli v Kiberkmet</string>
     <string name="welcome_subtitle">Digitalni dvojček za kmetijstvo</string>
-    <string name="capture_battery">Zajemi baterijo</string>
-    <string name="capture_light">Zajemi svetlobo</string>
-    <string name="capture_vibration">Zajemi tresenje</string>
-    <string name="capture_hint">Izberi podatek za zajem s časom in lokacijo.</string>
+
+    <string name="battery_title">Baterija</string>
+    <string name="light_title">Svetloba</string>
+    <string name="vibration_title">Tresenje</string>
+    <string name="battery_value">%1$.0f %%</string>
+    <string name="light_value">%1$.0f lx</string>
+    <string name="vibration_value">%1$.2f m/s²</string>
+
+    <string name="interval_unit">Enota intervala</string>
+    <string name="interval_invalid">Vnesi celo število, vsaj 5 sekund.</string>
+    <!-- Vrstni red se ujema z IntervalUnit -->
+    <string-array name="interval_units">
+        <item>sekund</item>
+        <item>minut</item>
+        <item>ur</item>
+    </string-array>
+
+    <string name="capture_hint">Zajem teče tudi pri ugasnjenem zaslonu. Interval spremeniš, ko je izklopljen.</string>
+    <string name="capture_now">Zajemi zdaj</string>
+    <string name="capture_none">Ni še zajetega podatka.</string>
     <string name="capture_measure">Merim …</string>
-    <string name="capture_wait">Pridobivam lokacijo …</string>
     <string name="capture_permission">Za zajem dovoli dostop do lokacije med uporabo aplikacije.</string>
     <string name="capture_failed">Lokacija ni na voljo. Preveri, ali je vklopljena, in poskusi znova.</string>
-    <string name="battery_failed">Stanje baterije ni na voljo.</string>
     <string name="sensor_missing">Ta telefon nima potrebnega senzorja.</string>
     <string name="sensor_failed">Senzor ni vrnil meritve. Poskusi znova.</string>
-    <string name="battery_value">Baterija %1$d %%</string>
-    <string name="light_value">Svetloba %1$.0f lx</string>
-    <string name="vibration_value">Tresenje %1$.2f m/s²</string>
-    <string name="capture_result">%1$s\n%2$s\nŠirina %3$.5f°  ·  Dolžina %4$.5f°</string>
+    <string name="capture_result">%1$s\n%2$s\n%3$.5f°, %4$.5f°</string>
+
+    <string name="service_channel">Zajem podatkov</string>
+    <string name="service_title">Kiberkmet zajema podatke</string>
+    <string name="service_text">Odpri aplikacijo, če želiš zajem ustaviti ali spremeniti.</string>
 </resources>

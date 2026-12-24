@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- list s steblom -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M20,4C11,4 6,8 6,14c0,1.2 0.2,2.2 0.6,3L4,19.6L5.4,21L8,18.4C8.9,18.8 9.9,19 11,19C17,19 20,13 20,4z" />
+</vector>
