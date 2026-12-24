@@ -40,11 +40,25 @@
             android:text="@string/welcome_subtitle"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
         <Button
-            android:id="@+id/captureButton"
+            android:id="@+id/batteryButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="@string/capture" />
+            android:text="@string/capture_battery" />
+
+        <Button
+            android:id="@+id/lightButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/capture_light" />
+
+        <Button
+            android:id="@+id/vibrationButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/capture_vibration" />
 
         <TextView
             android:id="@+id/captureResult"
