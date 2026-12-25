@@ -29,6 +29,7 @@ import si.um.feri.kiberkmet.ui.AttributionLabel;
 import si.um.feri.kiberkmet.ui.ConfirmPopup;
 import si.um.feri.kiberkmet.ui.FieldNameInput;
 import si.um.feri.kiberkmet.ui.RegionInfoLabel;
+import si.um.feri.kiberkmet.ui.ParcelInfo;
 
 import java.util.List;
 
@@ -47,6 +48,8 @@ public class KiberkmetGame extends ApplicationAdapter {
     private RegionInfoLabel regionInfo;
     private BackendData backendData;
     private ParcelLayer parcelLayer;
+    private int nextParcel;
+    private ParcelInfo parcelInfo;
     private SpriteBatch batch;
     private Tractor tractor; // null, dokler igralec ne dvoklikne na regijo
     private FieldLayer fieldLayer; // narisane zemlje in risanje nove
@@ -83,7 +86,9 @@ public class KiberkmetGame extends ApplicationAdapter {
         // vnos imena je prvi, da med tipkanjem prestreže tipke
         nameInput = new FieldNameInput();
         confirmPopup = new ConfirmPopup();
-        Gdx.input.setInputProcessor(new InputMultiplexer(confirmPopup, nameInput, cameraController.createInputProcessor()));
+        parcelInfo = new ParcelInfo();
+        Gdx.input.setInputProcessor(new InputMultiplexer(confirmPopup, nameInput, parcelInfo.stage,
+            cameraController.createInputProcessor()));
 
         attribution = new AttributionLabel();
         regionInfo = new RegionInfoLabel();
@@ -93,18 +98,39 @@ public class KiberkmetGame extends ApplicationAdapter {
         FieldStore.load(fieldLayer, bt); // zemlje iz prejšnjih iger
         parcelLayer = new ParcelLayer(bt, sloveniaBounds);
         backendData = new BackendData();
-        backendData.setOnParcelsChanged(parcelLayer::setParcels);
+        backendData.setOnParcelsChanged(data -> {
+            parcelInfo.close();
+            parcelLayer.setParcels(data);
+            nextParcel = 0;
+        });
         backendData.loadFromEnvironment();
     }
 
     /** Klik izbere regijo, dvoklik v regiji postavi traktor in nanj zaklene kamero. */
     private void onMapTap(float x, float y, int count) {
+        if (fieldLayer.isDrawing()) return;
+        parcelInfo.close();
         Region region = regionLayer.regionAt(x, y);
         if (count >= 2) {
             if (region != null) spawnTractor(region);
             return;
         }
-        if (cameraController.isFollowing()) return; // med vožnjo enojni klik ne spreminja izbire
+        Field field = fieldLayer.fieldOrLabelAt(x, y, camera.zoom);
+        ParcelLayer.Parcel parcel = parcelLayer.parcelAt(x, y, camera.zoom);
+        if (field != null || parcel != null) {
+            Vector2 point = field != null ? field.center() : parcel.point;
+            Geolocation location = MapRasterTiles.getGeolocation(point.x, point.y, beginTile.x, beginTile.y);
+            Region owner = regionLayer.regionAt(point.x, point.y);
+            if (tractor == null) regionLayer.setSelected(owner);
+            if (field != null) {
+                parcelInfo.show(field.name, field.hectares(location.lat), "Njiva", owner, point, location, null);
+            } else {
+                parcelInfo.show(parcel.data.optString("name", "Parcela"), parcel.data.optDouble("areaHectares"),
+                    parcel.data.optString("typeOfUse", "Ostalo"), owner, point, location, parcel.data.optJSONObject("analysis"));
+            }
+            return;
+        }
+        if (cameraController.isFollowing()) return;
         regionLayer.setSelected(region); // klik izven regij počisti izbiro
         Gdx.app.log("Regija", region == null ? "brez" : region.toString());
     }
@@ -129,16 +155,28 @@ public class KiberkmetGame extends ApplicationAdapter {
         boolean typing = nameInput.isActive() || confirmPopup.isActive();
         boolean justClosed = nameInput.consumeJustClosed() | confirmPopup.consumeJustClosed(); // oba ponastavi
         boolean keysFree = !typing && !justClosed;
+        if (keysFree && parcelInfo.visible() && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            parcelInfo.close();
+            keysFree = false;
+        }
         if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.F5)) backendData.reload();
         if (keysFree && tractor == null && Gdx.input.isKeyJustPressed(Input.Keys.P)) {
-            Rectangle parcel = parcelLayer.nextBounds();
-            if (parcel != null) {
+            parcelInfo.close();
+            List<Field> fields = fieldLayer.getFields();
+            int online = parcelLayer.size();
+            int total = online + fields.size();
+            if (total > 0) {
+                if (nextParcel >= total) nextParcel = 0;
+                Rectangle parcel = nextParcel < online
+                    ? parcelLayer.boundsAt(nextParcel)
+                    : fields.get(nextParcel - online).bounds();
+                nextParcel = (nextParcel + 1) % total;
                 regionLayer.setSelected(null);
                 cameraController.showArea(parcel);
             }
         }
-        if (tractor != null && keysFree) handleTractorKeys();
-        if (tractor != null && cameraController.isFollowing() && !typing) {
+        if (tractor != null && keysFree && !parcelInfo.visible()) handleTractorKeys();
+        if (tractor != null && cameraController.isFollowing() && !typing && !parcelInfo.visible()) {
             tractor.update(Gdx.graphics.getDeltaTime(), camera.zoom); // pred kamero, da ji sledi brez zamika
         }
         cameraController.update();
@@ -148,9 +186,11 @@ public class KiberkmetGame extends ApplicationAdapter {
         parcelLayer.render(camera);
         fieldLayer.render(camera, tractor != null ? tractor.getPosition() : null);
         if (tractor != null) tractor.render(batch, camera);
+        parcelInfo.renderMarker(camera);
         fieldLayer.renderLabels(camera);
         attribution.render();
         regionInfo.render(regionLayer.getSelected(), hintText() + "\n" + backendData.getStatus() + parcelLayer.summary());
+        parcelInfo.render();
         nameInput.render();
         confirmPopup.render();
     }
@@ -283,8 +323,8 @@ public class KiberkmetGame extends ApplicationAdapter {
             }
             return hint.toString();
         }
-        return "Klik: izberi regijo   Dvoklik: postavi traktor   F5: osvezi podatke"
-            + (parcelLayer.hasParcels() ? "   P: naslednja parcela" : "");
+        return "Klik: parcela, njiva ali regija   Dvoklik: postavi traktor   F5: osvezi podatke"
+            + (parcelLayer.size() > 0 || !fieldLayer.getFields().isEmpty() ? "   P: naslednja parcela ali njiva" : "");
     }
 
     @Override
@@ -292,6 +332,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         // pri minimiziranju na Windows je velikost 0x0
         if (cameraController == null || width <= 0 || height <= 0) return;
         cameraController.resize(width, height);
+        parcelInfo.resize(width, height);
     }
 
     @Override
@@ -306,6 +347,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (regionInfo != null) regionInfo.dispose();
         if (backendData != null) backendData.dispose();
         if (parcelLayer != null) parcelLayer.dispose();
+        if (parcelInfo != null) parcelInfo.dispose();
         if (attribution != null) attribution.dispose();
     }
 }

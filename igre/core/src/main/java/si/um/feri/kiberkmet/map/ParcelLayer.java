@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -22,20 +23,23 @@ public class ParcelLayer implements Disposable {
     private final Rectangle mapBounds;
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final List<Parcel> parcels = new ArrayList<>();
-    private int next;
     private String summary = "";
 
-    private static class Parcel {
+    public static class Parcel {
+        public final JSONObject data;
+        public final Vector2 point;
         final MapPolygon polygon;
         final Color color;
         final boolean outlineOnly;
 
         Parcel(JSONObject data, ZoomXY beginTile) {
+            this.data = data;
             JSONObject geometry = data.getJSONObject("coordinates");
             if (!"Polygon".equals(geometry.getString("type"))) {
                 throw new IllegalArgumentException("Pričakovan je GeoJSON Polygon.");
             }
             polygon = new MapPolygon(geometry.getJSONArray("coordinates"), beginTile);
+            point = polygon.samplePoint();
             color = colorFor(data.optString("typeOfUse", "Ostalo"));
             // Če se rob vrne po isti poti, ima parcela v PostGIS površino 0.
             outlineOnly = data.optDouble("areaHectares", Double.NaN) == 0;
@@ -50,7 +54,6 @@ public class ParcelLayer implements Disposable {
     /** Po prijavi in F5 zamenjamo celoten seznam, da izginejo tudi izbrisane parcele. */
     public void setParcels(JSONArray data) {
         parcels.clear();
-        next = 0;
         int outside = 0;
         int outlines = 0;
         for (int i = 0; i < data.length(); i++) {
@@ -77,15 +80,25 @@ public class ParcelLayer implements Disposable {
         return summary;
     }
 
-    public boolean hasParcels() {
-        return !parcels.isEmpty();
+    public int size() {
+        return parcels.size();
     }
 
-    public Rectangle nextBounds() {
-        if (parcels.isEmpty()) return null;
-        Rectangle bounds = parcels.get(next).polygon.bounds;
-        next = (next + 1) % parcels.size();
-        return bounds;
+    public Parcel parcelAt(float x, float y, float zoom) {
+        for (int i = parcels.size() - 1; i >= 0; i--) {
+            Parcel p = parcels.get(i);
+            Rectangle b = p.polygon.bounds;
+            if (Math.max(b.width, b.height) < 6f * zoom) {
+                if (Math.hypot(x - b.x - b.width/2, y - b.y - b.height/2) <= 7 * zoom) return p;
+            } else if (p.outlineOnly ? p.polygon.nearEdge(x, y, 5 * zoom) : p.polygon.contains(x, y)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    public Rectangle boundsAt(int index) {
+        return parcels.get(index).polygon.bounds;
     }
 
     private static Color colorFor(String type) {

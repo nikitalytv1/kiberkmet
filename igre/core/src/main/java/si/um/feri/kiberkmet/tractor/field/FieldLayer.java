@@ -14,6 +14,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.TimeUtils;
+import si.um.feri.kiberkmet.ui.MapFonts;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -49,7 +50,7 @@ public class FieldLayer implements Disposable {
     private final FloatArray draft = new FloatArray(); // točke zemlje, ki se riše
     private final Color tmp = new Color();
     private final SpriteBatch labelBatch = new SpriteBatch();
-    private final BitmapFont labelFont = new BitmapFont();
+    private final BitmapFont labelFont = MapFonts.create(16);
     private final GlyphLayout labelLayout = new GlyphLayout();
     private final Vector3 screen = new Vector3();
     private boolean drawing;
@@ -128,6 +129,16 @@ public class FieldLayer implements Disposable {
             if (fields.get(i).contains(x, y)) return fields.get(i);
         }
         return null;
+    }
+
+    public Field fieldOrLabelAt(float x, float y, float zoom) {
+        for (int i = fields.size() - 1; i >= 0; i--) {
+            Field f = fields.get(i);
+            labelLayout.setText(labelFont, f.name);
+            if (Math.abs(x - f.center().x) <= (labelLayout.width / 2 + 3) * zoom
+                && Math.abs(y - f.center().y) <= (labelLayout.height / 2 + 3) * zoom) return f;
+        }
+        return fieldAt(x, y);
     }
 
     public void removeField(Field field) {
