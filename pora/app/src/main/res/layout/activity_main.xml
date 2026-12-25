@@ -7,92 +7,23 @@
     android:fitsSystemWindows="true"
     tools:context=".MainActivity">
 
-    <!-- Animacija zavzame prostor, ki ostane; na majhnem zaslonu se pomanjša -->
-    <com.airbnb.lottie.LottieAnimationView
-        android:id="@+id/plantAnimation"
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/content"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:importantForAccessibility="no"
-        app:layout_constraintBottom_toTopOf="@id/welcomeTitle"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_max="240dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed"
-        app:lottie_rawRes="@raw/anim_plant" />
-
-    <TextView
-        android:id="@+id/welcomeTitle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="@string/welcome_title"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall"
-        app:layout_constraintBottom_toTopOf="@id/welcomeSubtitle"
+        app:layout_constraintBottom_toTopOf="@id/tabs"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/plantAnimation" />
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <TextView
-        android:id="@+id/welcomeSubtitle"
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/tabs"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="4dp"
-        android:gravity="center"
-        android:text="@string/welcome_subtitle"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        app:layout_constraintBottom_toTopOf="@id/captureHint"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/welcomeTitle" />
-
-    <TextView
-        android:id="@+id/captureHint"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="@string/capture_hint"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        app:layout_constraintBottom_toTopOf="@id/battery"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/welcomeSubtitle" />
-
-    <include
-        android:id="@+id/battery"
-        layout="@layout/item_sensor"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        app:layout_constraintBottom_toTopOf="@id/light"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/captureHint" />
-
-    <include
-        android:id="@+id/light"
-        layout="@layout/item_sensor"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        app:layout_constraintBottom_toTopOf="@id/vibration"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/battery" />
-
-    <include
-        android:id="@+id/vibration"
-        layout="@layout/item_sensor"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
+        app:labelVisibilityMode="labeled"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/light" />
+        app:menu="@menu/tabs"
+        tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
 </androidx.constraintlayout.widget.ConstraintLayout>
