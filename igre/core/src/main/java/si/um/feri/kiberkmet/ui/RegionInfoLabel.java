@@ -14,14 +14,14 @@ import si.um.feri.kiberkmet.regions.Region;
 /** Okvirček v zgornjem levem kotu: izbrana regija in navodila za upravljanje. */
 public class RegionInfoLabel implements Disposable {
 
-    private static final float PADDING = 8f;
+    private static final float PADDING = 11f;
     private static final float MARGIN = 10f;
     private static final float LINE_GAP = 6f;
     private static final float SWATCH = 12f;
 
     private final SpriteBatch batch = new SpriteBatch();
     private final ShapeRenderer shapes = new ShapeRenderer();
-    private final BitmapFont font = new BitmapFont();
+    private final BitmapFont font = MapFonts.create(15);
     private final GlyphLayout titleLayout = new GlyphLayout();
     private final GlyphLayout hintLayout = new GlyphLayout();
 

@@ -12,7 +12,7 @@ public class AttributionLabel implements Disposable {
     private static final String TEXT = "(c) OpenStreetMap contributors";
 
     private final SpriteBatch batch = new SpriteBatch();
-    private final BitmapFont font = new BitmapFont();
+    private final BitmapFont font = MapFonts.create(14);
 
     public void render() {
         batch.getProjectionMatrix().setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());

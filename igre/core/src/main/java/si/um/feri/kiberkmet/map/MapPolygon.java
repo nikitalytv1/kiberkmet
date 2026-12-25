@@ -51,6 +51,26 @@ public final class MapPolygon {
         return true;
     }
 
+    public boolean nearEdge(float x, float y, float tolerance) {
+        for (int i = 0, j = outer.length - 2; i < outer.length; j = i, i += 2) {
+            if (Intersector.distanceSegmentPoint(outer[j], outer[j+1], outer[i], outer[i+1], x, y)
+                <= tolerance) return true;
+        }
+        return false;
+    }
+
+    // Pri majhni oznaki uporabimo točko na parceli, ne mesta klika ob oznaki.
+    public Vector2 samplePoint() {
+        Vector2 p = bounds.getCenter(new Vector2());
+        if (contains(p.x, p.y)) return p;
+        for (int i = 0; i < triangles.length; i += 6) {
+            p.set((triangles[i]+triangles[i+2]+triangles[i+4])/3f,
+                  (triangles[i+1]+triangles[i+3]+triangles[i+5])/3f);
+            if (contains(p.x, p.y)) return p;
+        }
+        return p.set(outer[0], outer[1]);
+    }
+
     public void fill(ShapeRenderer shapes) {
         float[] t = triangles;
         for (int i = 0; i < t.length; i += 6) {

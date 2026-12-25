@@ -3,8 +3,11 @@ package si.um.feri.kiberkmet.tractor.field;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.EarClippingTriangulator;
 import com.badlogic.gdx.math.Intersector;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ShortArray;
+import si.um.feri.kiberkmet.map.utils.Constants;
+import si.um.feri.kiberkmet.map.utils.MapRasterTiles;
 
 /** Zemlja (njiva), ki jo igralec obriše s traktorjem. Oglišča so v pikslih zemljevida. */
 public class Field {
@@ -31,6 +34,24 @@ public class Field {
 
     public int pointCount() {
         return vertices.length / 2;
+    }
+
+    public Rectangle bounds() {
+        Rectangle box = new Rectangle(vertices[0], vertices[1], 0, 0);
+        for (int i = 2; i < vertices.length; i += 2) box.merge(vertices[i], vertices[i + 1]);
+        return box;
+    }
+
+    // Približek na lokalnem merilu Mercatorjeve projekcije.
+    public double hectares(double latitude) {
+        double metres = 40075016.686 * Math.cos(Math.toRadians(latitude))
+            / (MapRasterTiles.TILE_SIZE * Math.pow(2, Constants.ZOOM));
+        double twiceArea = 0;
+        for (int i = 0; i < vertices.length; i += 2) {
+            int j = (i + 2) % vertices.length;
+            twiceArea += (double) vertices[i] * vertices[j+1] - (double) vertices[j] * vertices[i+1];
+        }
+        return Math.abs(twiceArea) * metres * metres / 20000;
     }
 
     public float[] getVertices() {

@@ -31,7 +31,7 @@ public class ConfirmPopup extends InputAdapter implements Disposable {
 
     private final SpriteBatch batch = new SpriteBatch();
     private final ShapeRenderer shapes = new ShapeRenderer();
-    private final BitmapFont font = new BitmapFont();
+    private final BitmapFont font = MapFonts.create(15);
     private final GlyphLayout layout = new GlyphLayout();
     private final Rectangle confirmButton = new Rectangle(); // koordinate zaslona, y navzgor
     private final Rectangle cancelButton = new Rectangle();

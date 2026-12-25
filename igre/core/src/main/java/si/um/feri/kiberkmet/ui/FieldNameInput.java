@@ -28,7 +28,7 @@ public class FieldNameInput extends InputAdapter implements Disposable {
 
     private final SpriteBatch batch = new SpriteBatch();
     private final ShapeRenderer shapes = new ShapeRenderer();
-    private final BitmapFont font = new BitmapFont();
+    private final BitmapFont font = MapFonts.create(15);
     private final StringBuilder text = new StringBuilder();
 
     private boolean active;
