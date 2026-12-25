@@ -1,6 +1,8 @@
 package si.um.feri.kiberkmet
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.content.Context
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.BatteryManager
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,8 @@ object CaptureStore {
 
     fun publish(source: DataSource, result: CaptureResult) = results.update { it + (source to result) }
 }
+
+fun Context.hasLocation() = checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED
 
 /** En zajem: meritev, čas in lokacija. Kliči na glavni niti. */
 suspend fun Context.capture(source: DataSource): CaptureResult {

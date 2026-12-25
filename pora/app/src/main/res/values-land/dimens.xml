@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ležeč zaslon je nizek, zato so kartice bolj stisnjene -->
+<resources>
+    <dimen name="card_gap">4dp</dimen>
+    <dimen name="card_padding_vertical">0dp</dimen>
+</resources>

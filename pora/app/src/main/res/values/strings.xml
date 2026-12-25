@@ -2,6 +2,20 @@
     <string name="app_name">Kiberkmet</string>
     <string name="welcome_title">Dobrodošli v Kiberkmet</string>
     <string name="welcome_subtitle">Digitalni dvojček za kmetijstvo</string>
+    <string name="start">Začni</string>
+
+    <string name="tab_sensors">Senzorji</string>
+    <string name="tab_photo">Foto</string>
+    <string name="tab_home">Domov</string>
+    <string name="tab_events">Dogodki</string>
+    <string name="tab_simulation">Simulacija</string>
+    <string name="planned">V pripravi</string>
+    <string name="map_title">Zemljevid</string>
+    <string name="planned_map">Tukaj bo zemljevid s tvojimi njivami in zadnjimi podatki z njih.</string>
+    <string name="photo_title">Fotografiraj</string>
+    <string name="planned_photo">Tukaj boš fotografiral rastlino in izvedel, katera je in kako zdrava je.</string>
+    <string name="planned_events">Tukaj boš objavil dogodke na njivi, na primer točo ali pozebo.</string>
+    <string name="planned_simulation">Tukaj boš simuliral podatke, ki jih telefon ne zna izmeriti, na primer temperaturo in vlago tal.</string>
 
     <string name="battery_title">Baterija</string>
     <string name="light_title">Svetloba</string>
@@ -19,6 +33,7 @@
         <item>ur</item>
     </string-array>
 
+    <string name="capture_title">Zajem podatkov</string>
     <string name="capture_hint">Zajem teče tudi pri ugasnjenem zaslonu. Interval spremeniš, ko je izklopljen.</string>
     <string name="capture_now">Zajemi zdaj</string>
     <string name="capture_none">Ni še zajetega podatka.</string>

@@ -7,99 +7,25 @@
     android:fitsSystemWindows="true"
     tools:context=".MainActivity">
 
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/middle"
+    <com.google.android.material.navigationrail.NavigationRailView
+        android:id="@+id/tabs"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.42" />
-
-    <!-- Animacija zavzame prostor, ki ostane; na majhnem zaslonu se pomanjša -->
-    <com.airbnb.lottie.LottieAnimationView
-        android:id="@+id/plantAnimation"
-        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:importantForAccessibility="no"
-        app:layout_constraintBottom_toTopOf="@id/welcomeTitle"
-        app:layout_constraintEnd_toStartOf="@id/middle"
-        app:layout_constraintHeight_max="240dp"
+        app:itemMinHeight="52dp"
+        app:labelVisibilityMode="labeled"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed"
-        app:lottie_rawRes="@raw/anim_plant" />
+        app:menu="@menu/tabs"
+        app:menuGravity="center"
+        tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
 
-    <TextView
-        android:id="@+id/welcomeTitle"
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/content"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="@string/welcome_title"
-        android:textAppearance="?attr/textAppearanceTitleLarge"
-        app:layout_constraintBottom_toTopOf="@id/welcomeSubtitle"
-        app:layout_constraintEnd_toStartOf="@id/middle"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/plantAnimation" />
-
-    <TextView
-        android:id="@+id/welcomeSubtitle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="4dp"
-        android:gravity="center"
-        android:text="@string/welcome_subtitle"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        app:layout_constraintBottom_toTopOf="@id/captureHint"
-        app:layout_constraintEnd_toStartOf="@id/middle"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/welcomeTitle" />
-
-    <TextView
-        android:id="@+id/captureHint"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="@string/capture_hint"
-        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/middle"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/welcomeSubtitle" />
-
-    <include
-        android:id="@+id/battery"
-        layout="@layout/item_sensor"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        app:layout_constraintBottom_toTopOf="@id/light"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/middle"
+        app:layout_constraintStart_toEndOf="@id/tabs"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <include
-        android:id="@+id/light"
-        layout="@layout/item_sensor"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        app:layout_constraintBottom_toTopOf="@id/vibration"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/middle"
-        app:layout_constraintTop_toBottomOf="@id/battery" />
-
-    <include
-        android:id="@+id/vibration"
-        layout="@layout/item_sensor"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/middle"
-        app:layout_constraintTop_toBottomOf="@id/light" />
 </androidx.constraintlayout.widget.ConstraintLayout>
