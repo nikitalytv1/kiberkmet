@@ -15,6 +15,7 @@ import si.um.feri.kiberkmet.tractor.field.Field;
 import si.um.feri.kiberkmet.tractor.field.FieldLayer;
 import si.um.feri.kiberkmet.tractor.field.FieldStore;
 import si.um.feri.kiberkmet.tractor.Tractor;
+import si.um.feri.kiberkmet.tractor.TractorTrail;
 import si.um.feri.kiberkmet.map.MapCameraController;
 import si.um.feri.kiberkmet.map.ParcelLayer;
 import si.um.feri.kiberkmet.map.TileManager;
@@ -56,6 +57,7 @@ public class KiberkmetGame extends ApplicationAdapter {
     private ParcelInfo parcelInfo;
     private FilterPanel filters;
     private MapControls controls;
+    private TractorTrail trail; // obstaja skupaj s traktorjem
     private float[] selection; // oglišča izbrane parcele ali njive
     private SpriteBatch batch;
     private Tractor tractor; // null, dokler igralec ne dvoklikne na regijo
@@ -115,8 +117,7 @@ public class KiberkmetGame extends ApplicationAdapter {
             () -> {
                 parcelInfo.close();
                 if (tractor != null) {
-                    tractor.dispose();
-                    tractor = null;
+                    removeTractor();
                     fieldLayer.cancelDrawing();
                 }
                 cameraController.animateShowAll();
@@ -164,12 +165,20 @@ public class KiberkmetGame extends ApplicationAdapter {
         Gdx.app.log("Regija", region == null ? "brez" : region.toString());
     }
 
+    private void removeTractor() {
+        if (tractor != null) tractor.dispose();
+        if (trail != null) trail.dispose();
+        tractor = null;
+        trail = null;
+    }
+
     private void spawnTractor(Region region) {
-        if (tractor != null) tractor.dispose(); // naenkrat je na zemljevidu en traktor
+        removeTractor(); // naenkrat je na zemljevidu en traktor
         fieldLayer.cancelDrawing(); // nedokončana zemlja prejšnjega traktorja se zavrže
         Vector2 spawn = Tractor.randomPointIn(region);
         // Slovenija = unija vseh 12 regij, zato traktor ne more zapeljati čez državno mejo
         tractor = new Tractor(region, (x, y) -> regionLayer.regionAt(x, y) != null, spawn.x, spawn.y);
+        trail = new TractorTrail();
         regionLayer.setSelected(region);
         cameraController.follow(tractor.getPosition(), MapCameraController.closestZoom(), region.getBounds());
         Gdx.app.log("Traktor", "postavljen v regijo " + region);
@@ -222,12 +231,19 @@ public class KiberkmetGame extends ApplicationAdapter {
             tractor.update(Gdx.graphics.getDeltaTime(), camera.zoom); // pred kamero, da ji sledi brez zamika
         }
         cameraController.update();
+        if (tractor != null) {
+            Vector2 p = tractor.getPosition();
+            trail.update(tractor, MapRasterTiles.getGeolocation(p.x, p.y, beginTile.x, beginTile.y), camera.zoom);
+        }
 
         tileManager.render(camera);
         if (tractor == null) regionLayer.render(camera); // v traktor načinu se regije ne rišejo
         parcelLayer.render(camera);
         fieldLayer.render(camera, tractor != null ? tractor.getPosition() : null);
-        if (tractor != null) tractor.render(batch, camera);
+        if (tractor != null) {
+            trail.render(camera);
+            tractor.render(batch, camera);
+        }
         if (parcelInfo.visible()) parcelLayer.renderSelection(camera, selection);
         parcelInfo.renderMarker(camera);
         fieldLayer.renderLabels(camera);
@@ -262,6 +278,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         Field field = fields.get(index);
         Vector2 c = field.center();
         tractor.teleport(c.x, c.y);
+        trail.jump();
         cameraController.jumpToTarget();
         Region region = regionLayer.regionAt(c.x, c.y);
         if (region != null) regionLayer.setSelected(region);
@@ -274,6 +291,7 @@ public class KiberkmetGame extends ApplicationAdapter {
      * Način risanja: Space = postavi točko, Enter = zaključi zemljo (vsaj 3 točke), ESC = prekliči risanje.
      */
     private void handleTractorKeys() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.M)) trail.nextMode();
         boolean esc = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         boolean space = Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
         boolean enter = Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
@@ -307,8 +325,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (esc) {
             // traktor izgine, kamera se odmakne na celo Slovenijo in spet deluje normalno
             cameraController.animateShowAll();
-            tractor.dispose();
-            tractor = null;
+            removeTractor();
         } else if (space) {
             // risanje: kamera se povsem približa in odmikanje ni mogoče
             fieldLayer.startDrawing();
@@ -351,7 +368,8 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (cameraController.isFollowing() && tractor != null) {
             StringBuilder hint = new StringBuilder()
                 .append("WASD / puščice: vožnja   Shift: hitrost (").append(tractor.getSpeedMode().label).append(")")
-                .append("   Space: risanje zemlje   ESC: odstrani traktor");
+                .append("   Space: risanje zemlje   M: vlaga tal   ESC: odstrani traktor")
+                .append('\n').append(trail.status());
             Field here = fieldUnderTractor();
             if (here != null) {
                 hint.append("\nNa zemlji: ").append(here.name).append("   E: preimenuj   R: odstrani");
@@ -383,7 +401,7 @@ public class KiberkmetGame extends ApplicationAdapter {
     @Override
     public void dispose() {
         if (tileManager != null) tileManager.dispose();
-        if (tractor != null) tractor.dispose();
+        removeTractor();
         if (fieldLayer != null) fieldLayer.dispose();
         if (nameInput != null) nameInput.dispose();
         if (confirmPopup != null) confirmPopup.dispose();

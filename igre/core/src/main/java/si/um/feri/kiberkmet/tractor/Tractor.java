@@ -96,6 +96,11 @@ public class Tractor implements Disposable {
         position.set(x, y);
     }
 
+    /** Smer vožnje v stopinjah (0 = sever). */
+    public float getHeading() {
+        return headingDeg;
+    }
+
     public SpeedMode getSpeedMode() {
         return speedMode;
     }
