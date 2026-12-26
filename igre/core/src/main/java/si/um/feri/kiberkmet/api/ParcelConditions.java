@@ -56,18 +56,28 @@ public final class ParcelConditions {
         return Double.isFinite(n) ? String.format(Locale.ROOT, "%.1f", n * scale).replace('.', ',') + unit : "-";
     }
 
-    private static String soil(JSONObject source, String key, String unit) {
+    static double mean(JSONObject source, String key) {
+        if (source == null) return Double.NaN;
+        JSONObject compact = source.optJSONObject(key);
+        if (compact != null) return compact.optDouble("mean");
+        if (source.has(key)) return source.optDouble(key);
         JSONObject properties = source == null ? null : source.optJSONObject("properties");
         JSONArray layers = properties == null ? null : properties.optJSONArray("layers");
-        if (layers == null) return "-";
+        if (layers == null) return Double.NaN;
         for (int i = 0; i < layers.length(); i++) {
             JSONObject layer = layers.optJSONObject(i);
             if (layer == null || !key.equals(layer.optString("name"))) continue;
             JSONArray depths = layer.optJSONArray("depths");
             JSONObject first = depths == null ? null : depths.optJSONObject(0);
-            if (first != null) return value(first.optJSONObject("values"), "mean", 0.1, unit);
+            JSONObject values = first == null ? null : first.optJSONObject("values");
+            if (values != null) return values.optDouble("mean");
         }
-        return "-";
+        return Double.NaN;
+    }
+
+    private static String soil(JSONObject source, String key, String unit) {
+        double n = mean(source, key);
+        return Double.isFinite(n) ? String.format(Locale.ROOT, "%.1f", n / 10).replace('.', ',') + unit : "-";
     }
 
     public static String analysis(JSONObject data) {

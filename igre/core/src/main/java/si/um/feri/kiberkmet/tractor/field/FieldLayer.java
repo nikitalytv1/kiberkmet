@@ -47,6 +47,18 @@ public class FieldLayer implements Disposable {
 
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final List<Field> fields = new ArrayList<>();
+    private final List<Field> visible = new ArrayList<>();
+    private java.util.function.Predicate<Field> match = f -> true;
+
+    public void filter(java.util.function.Predicate<Field> match) {
+        this.match = match;
+        visible.clear();
+        for (Field f : fields) if (match.test(f)) visible.add(f);
+    }
+
+    public List<Field> visibleFields() {
+        return Collections.unmodifiableList(visible);
+    }
     private final FloatArray draft = new FloatArray(); // točke zemlje, ki se riše
     private final Color tmp = new Color();
     private final SpriteBatch labelBatch = new SpriteBatch();
@@ -125,15 +137,15 @@ public class FieldLayer implements Disposable {
 
     /** Zemlja, na kateri leži točka (piksli zemljevida), ali null. Pri prekrivanju zadnja narisana. */
     public Field fieldAt(float x, float y) {
-        for (int i = fields.size() - 1; i >= 0; i--) {
-            if (fields.get(i).contains(x, y)) return fields.get(i);
+        for (int i = visible.size() - 1; i >= 0; i--) {
+            if (visible.get(i).contains(x, y)) return visible.get(i);
         }
         return null;
     }
 
     public Field fieldOrLabelAt(float x, float y, float zoom) {
-        for (int i = fields.size() - 1; i >= 0; i--) {
-            Field f = fields.get(i);
+        for (int i = visible.size() - 1; i >= 0; i--) {
+            Field f = visible.get(i);
             labelLayout.setText(labelFont, f.name);
             if (Math.abs(x - f.center().x) <= (labelLayout.width / 2 + 3) * zoom
                 && Math.abs(y - f.center().y) <= (labelLayout.height / 2 + 3) * zoom) return f;
@@ -143,12 +155,14 @@ public class FieldLayer implements Disposable {
 
     public void removeField(Field field) {
         fields.remove(field);
+        visible.remove(field);
     }
 
     /** Doda že znano zemljo (npr. prebrano iz datoteke). */
     public Field addField(String name, float[] vertices) {
         Field field = new Field(name, vertices, nextFieldColor());
         fields.add(field);
+        if (match.test(field)) visible.add(field);
         return field;
     }
 
@@ -206,7 +220,7 @@ public class FieldLayer implements Disposable {
         shapes.setProjectionMatrix(camera.combined);
         shapes.begin(ShapeRenderer.ShapeType.Filled);
 
-        for (Field f : fields) {
+        for (Field f : visible) {
             shapes.setColor(tmp.set(f.color).mul(1f, 1f, 1f, FIELD_FILL_ALPHA));
             float[] t = f.triangles;
             for (int i = 0; i < t.length; i += 6) {
@@ -259,7 +273,7 @@ public class FieldLayer implements Disposable {
         int height = Gdx.graphics.getHeight();
         labelBatch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
         labelBatch.begin();
-        for (Field f : fields) {
+        for (Field f : visible) {
             Vector2 c = f.center();
             camera.project(screen.set(c.x, c.y, 0));
             if (screen.x < -200 || screen.x > width + 200 || screen.y < -50 || screen.y > height + 50) continue;

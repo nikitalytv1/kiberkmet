@@ -164,7 +164,6 @@ public class ParcelInfo implements Disposable {
     }
 
     public void render() {
-        if (!visible()) return;
         stage.act();
         stage.draw();
     }
