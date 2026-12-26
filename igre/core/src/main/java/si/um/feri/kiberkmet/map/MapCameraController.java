@@ -21,6 +21,14 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
     private static final float MOVE_SPEED = 400f; // piksli zaslona na sekundo
     // največja povečava = najbolj podroben nivo ploščic
     private static final float MIN_ZOOM = TileManager.minCameraZoom();
+    // traktor vozi in riše nekoliko višje; s kolescem se lahko približaš še bolj
+    private static final float DRIVE_ZOOM = MIN_ZOOM * 4f;
+    private static final float ZOOM_SPEED = 12f;
+
+    private float zoomTarget = -1; // gladka povečava (kolesce, gumbi); -1 = ni animacije
+    private final Vector2 anchorWorld = new Vector2();
+    private final Vector2 anchorScreen = new Vector2(); // odmik od sredine zaslona
+    private float flyDelay;
 
     private final OrthographicCamera camera;
     private final Rectangle bounds; // dovoljeno območje v pikslih zemljevida
@@ -69,7 +77,7 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
      */
     public void setZoomLocked(boolean locked) {
         zoomLocked = locked;
-        if (locked) followZoom = MIN_ZOOM;
+        if (locked) followZoom = DRIVE_ZOOM;
     }
 
     /**
@@ -79,7 +87,7 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
     public void jumpToTarget() {
         if (followTarget == null) return;
         followZoom = -1; // morebitna animacija zooma ni več potrebna
-        camera.zoom = MIN_ZOOM;
+        camera.zoom = DRIVE_ZOOM;
         camera.position.set(followTarget.x, followTarget.y, 0);
         clamp();
         camera.update();
@@ -97,10 +105,13 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
         stopFollowing();
         flyTarget = new Vector2(bounds.x + bounds.width / 2f, bounds.y + bounds.height / 2f);
         flyZoom = maxZoom();
+        flyDelay = 0;
+        zoomTarget = -1;
     }
 
     private void cancelFly() {
         flyTarget = null; // igralec je prevzel kamero
+        zoomTarget = -1;
     }
 
     public boolean isFollowing() {
@@ -108,7 +119,7 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
     }
 
     public static float closestZoom() {
-        return MIN_ZOOM;
+        return DRIVE_ZOOM;
     }
 
     @Override
@@ -132,22 +143,45 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
                     camera.zoom = MathUtils.clamp(camera.zoom * factor, MIN_ZOOM, followMaxZoom());
                     return true;
                 }
-                cancelFly();
-                zoomAt(Gdx.input.getX(), Gdx.input.getY(), factor);
+                zoomBy(factor, Gdx.input.getX(), Gdx.input.getY());
                 return true;
             }
         };
         return new InputMultiplexer(new GestureDetector(this), wheel);
     }
 
-    private void zoomAt(float screenX, float screenY, float factor) {
-        camera.unproject(before.set(screenX, screenY, 0)); // točka pod kazalcem PRED
-        camera.zoom = MathUtils.clamp(camera.zoom * factor, MIN_ZOOM, maxZoom());
-        camera.update();
-        camera.unproject(after.set(screenX, screenY, 0)); // ista točka PO zoomu
-        camera.translate(before.x - after.x, before.y - after.y);
-        clamp();
-        camera.update();
+    /** Gladka povečava okoli točke na zaslonu; factor < 1 približa. */
+    public void zoomBy(float factor, float screenX, float screenY) {
+        if (isFollowing()) {
+            if (zoomLocked) return;
+            followZoom = MathUtils.clamp((followZoom > 0 ? followZoom : camera.zoom) * factor, MIN_ZOOM, followMaxZoom());
+            return;
+        }
+        flyTarget = null;
+        float base = zoomTarget > 0 ? zoomTarget : camera.zoom;
+        camera.unproject(before.set(screenX, screenY, 0));
+        anchorWorld.set(before.x, before.y);
+        anchorScreen.set((before.x - camera.position.x) / camera.zoom, (before.y - camera.position.y) / camera.zoom);
+        zoomTarget = MathUtils.clamp(base * factor, MIN_ZOOM, maxZoom());
+    }
+
+    /** Povečava okoli sredine zaslona (gumbi in tipke +/-). */
+    public void zoomCentered(float factor) {
+        zoomBy(factor, Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() / 2f);
+    }
+
+    /**
+     * Gladko poleti na območje tako, da je v prostem delu zaslona levo od okna širine {@code rightInset}.
+     * Zakasnitev pusti času, da dvoklik (traktor) polet prekliče.
+     */
+    public void focus(Rectangle area, float rightInset) {
+        if (isFollowing()) return;
+        float free = Math.max(200f, camera.viewportWidth - rightInset);
+        flyZoom = MathUtils.clamp(1.75f * Math.max(area.width / free, area.height / camera.viewportHeight),
+            MIN_ZOOM, maxZoom());
+        flyTarget = new Vector2(area.x + area.width / 2f + rightInset / 2f * flyZoom, area.y + area.height / 2f);
+        flyDelay = 0.3f;
+        zoomTarget = -1;
     }
 
     public MapCameraController(OrthographicCamera camera, Rectangle bounds) {
@@ -178,7 +212,19 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
             if (Gdx.input.isKeyPressed(Input.Keys.UP)) { camera.translate(0, step); moved = true; }
             if (moved) cancelFly();
 
-            if (flyTarget != null) {
+            if (zoomTarget > 0) {
+                camera.zoom *= (float) Math.pow(zoomTarget / camera.zoom, Math.min(1f, delta * ZOOM_SPEED));
+                if (Math.abs(camera.zoom - zoomTarget) < zoomTarget * 0.003f) {
+                    camera.zoom = zoomTarget;
+                    zoomTarget = -1;
+                }
+                camera.position.x = anchorWorld.x - anchorScreen.x * camera.zoom;
+                camera.position.y = anchorWorld.y - anchorScreen.y * camera.zoom;
+            }
+
+            if (flyDelay > 0) {
+                flyDelay -= delta;
+            } else if (flyTarget != null) {
                 float t = Math.min(1f, delta * FOLLOW_SPEED);
                 camera.position.x += (flyTarget.x - camera.position.x) * t;
                 camera.position.y += (flyTarget.y - camera.position.y) * t;
@@ -212,11 +258,8 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
 
     /** Približa parcelo z nekaj prostora okoli njenih mej. */
     public void showArea(Rectangle area) {
-        cancelFly();
-        camera.position.set(area.x + area.width / 2f, area.y + area.height / 2f, 0);
-        camera.zoom = 1.6f * Math.max(area.width / camera.viewportWidth, area.height / camera.viewportHeight);
-        clamp();
-        camera.update();
+        focus(area, 0);
+        flyDelay = 0;
     }
 
     /**

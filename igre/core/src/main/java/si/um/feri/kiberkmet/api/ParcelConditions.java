@@ -26,7 +26,8 @@ public final class ParcelConditions {
         request.setTimeOut(10000);
         request.setUrl(String.format(Locale.ROOT,
             "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-            + "&current=temperature_2m,relative_humidity_2m,precipitation,soil_temperature_0cm,soil_moisture_0_to_1cm",
+            + "&current=temperature_2m,relative_humidity_2m,precipitation,soil_temperature_0cm,soil_moisture_0_to_1cm"
+            + ",cloud_cover,wind_speed_10m,snowfall,is_day",
             location.lat, location.lng));
         Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
             private void finish(JSONObject data) {

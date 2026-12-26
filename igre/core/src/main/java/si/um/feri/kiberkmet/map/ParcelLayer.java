@@ -26,6 +26,8 @@ public class ParcelLayer implements Disposable {
     private final List<Parcel> parcels = new ArrayList<>();
     private final List<Parcel> all = new ArrayList<>();
     private String summary = "";
+    private float shown; // 0..1, parcele se ob nalaganju postopno pokažejo
+    private float time;
 
     public static class Parcel {
         public final JSONObject data;
@@ -34,6 +36,10 @@ public class ParcelLayer implements Disposable {
         final MapPolygon polygon;
         final Color color;
         final boolean outlineOnly;
+
+        public float[] ring() { return polygon.ring(); }
+
+        public Rectangle area() { return polygon.bounds; }
 
         Parcel(JSONObject data, ZoomXY beginTile) {
             this.data = data;
@@ -57,6 +63,7 @@ public class ParcelLayer implements Disposable {
 
     /** Po prijavi in F5 zamenjamo celoten seznam, da izginejo tudi izbrisane parcele. */
     public void setParcels(JSONArray data) {
+        if (all.isEmpty()) shown = 0f;
         all.clear();
         int outside = 0;
         int outlines = 0;
@@ -84,6 +91,8 @@ public class ParcelLayer implements Disposable {
     public String summary() {
         return (all.isEmpty() ? "" : "   Vidne spletne parcele: " + parcels.size()) + summary;
     }
+
+    public List<Parcel> visibleParcels() { return java.util.Collections.unmodifiableList(parcels); }
 
     public List<Parcel> allParcels() { return java.util.Collections.unmodifiableList(all); }
 
@@ -113,7 +122,7 @@ public class ParcelLayer implements Disposable {
         return parcels.get(index).polygon.bounds;
     }
 
-    private static Color colorFor(String type) {
+    public static Color colorFor(String type) {
         switch (type) {
             case "Njiva":     return Color.valueOf("E8AC23");
             case "Travnik":   return Color.valueOf("85CC41");
@@ -127,6 +136,7 @@ public class ParcelLayer implements Disposable {
 
     public void render(OrthographicCamera camera) {
         if (parcels.isEmpty()) return;
+        shown = Math.min(1f, shown + Gdx.graphics.getDeltaTime() * 1.6f);
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapes.setProjectionMatrix(camera.combined);
@@ -147,11 +157,37 @@ public class ParcelLayer implements Disposable {
                 shapes.setColor(c);
                 parcel.polygon.outline(shapes, 4f * camera.zoom);
             } else {
-                shapes.setColor(c.r, c.g, c.b, 0.5f);
+                shapes.setColor(c.r, c.g, c.b, 0.45f * shown);
                 parcel.polygon.fill(shapes);
-                shapes.setColor(c.r * 0.7f, c.g * 0.7f, c.b * 0.7f, 1f);
+                shapes.setColor(c.r * 0.7f, c.g * 0.7f, c.b * 0.7f, shown);
                 parcel.polygon.outline(shapes, 2f * camera.zoom);
             }
+        }
+        shapes.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+    }
+
+    /** Utripajoč rob in oglišča izbranega zemljišča. */
+    public void renderSelection(OrthographicCamera camera, float[] ring) {
+        if (ring == null) return;
+        time += Gdx.graphics.getDeltaTime();
+        float pulse = 0.5f + 0.5f * (float) Math.sin(time * 4f);
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapes.setProjectionMatrix(camera.combined);
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        for (int i = 0; i < ring.length; i += 2) {
+            int j = (i + 2) % ring.length;
+            shapes.setColor(1f, 1f, 1f, 0.25f + 0.25f * pulse);
+            shapes.rectLine(ring[i], ring[i + 1], ring[j], ring[j + 1], (7f + 3f * pulse) * camera.zoom);
+            shapes.setColor(Color.WHITE);
+            shapes.rectLine(ring[i], ring[i + 1], ring[j], ring[j + 1], 2.5f * camera.zoom);
+        }
+        for (int i = 0; i < ring.length; i += 2) {
+            shapes.setColor(Color.WHITE);
+            shapes.circle(ring[i], ring[i + 1], 7f * camera.zoom, 20);
+            shapes.setColor(0.08f, 0.43f, 0.32f, 1f);
+            shapes.circle(ring[i], ring[i + 1], 4f * camera.zoom, 16);
         }
         shapes.end();
         Gdx.gl.glDisable(GL20.GL_BLEND);

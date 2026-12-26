@@ -43,6 +43,9 @@ public final class MapPolygon {
         }
     }
 
+    /** Oglišča zunanjega roba (x, y, x, y ...). */
+    public float[] ring() { return outer; }
+
     public boolean contains(float x, float y) {
         if (!Intersector.isPointInPolygon(outer, 0, outer.length, x, y)) return false;
         for (float[] hole : holes) {

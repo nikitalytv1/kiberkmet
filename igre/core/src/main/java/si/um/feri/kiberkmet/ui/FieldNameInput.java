@@ -4,10 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.TimeUtils;
 
@@ -27,7 +25,6 @@ public class FieldNameInput extends InputAdapter implements Disposable {
     private static final float HEIGHT = 110f;
 
     private final SpriteBatch batch = new SpriteBatch();
-    private final ShapeRenderer shapes = new ShapeRenderer();
     private final BitmapFont font = MapFonts.create(15);
     private final StringBuilder text = new StringBuilder();
 
@@ -103,23 +100,14 @@ public class FieldNameInput extends InputAdapter implements Disposable {
         float x = (width - WIDTH) / 2f;
         float y = (height - HEIGHT) / 2f;
 
-        shapes.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
-        Gdx.gl.glEnable(GL20.GL_BLEND);
-        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-        shapes.begin(ShapeRenderer.ShapeType.Filled);
-        shapes.setColor(0f, 0f, 0f, 0.8f);
-        shapes.rect(x, y, WIDTH, HEIGHT);
-        shapes.setColor(1f, 1f, 1f, 0.15f); // polje za besedilo
-        shapes.rect(x + 16, y + 38, WIDTH - 32, 28);
-        shapes.end();
-        Gdx.gl.glDisable(GL20.GL_BLEND);
-
         boolean cursorOn = (TimeUtils.millis() / 500) % 2 == 0;
         String shown = text.length() == 0 && !cursorOn ? "" : text + (cursorOn ? "_" : "");
 
         batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
         batch.begin();
-        font.setColor(Color.WHITE);
+        Theme.draw(batch, Theme.PANEL, 12, x, y, WIDTH, HEIGHT, 1f);
+        Theme.draw(batch, Theme.TILE, 8, x + 16, y + 36, WIDTH - 32, 32, 1f);
+        font.setColor(Theme.ACCENT);
         font.draw(batch, "Ime zemlje:", x + 16, y + HEIGHT - 14);
         if (text.length() == 0) {
             font.setColor(Color.GRAY);
@@ -135,7 +123,6 @@ public class FieldNameInput extends InputAdapter implements Disposable {
     @Override
     public void dispose() {
         batch.dispose();
-        shapes.dispose();
         font.dispose();
     }
 }
