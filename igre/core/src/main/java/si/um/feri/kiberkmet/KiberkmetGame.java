@@ -32,6 +32,7 @@ import si.um.feri.kiberkmet.ui.RegionInfoLabel;
 import si.um.feri.kiberkmet.ui.ParcelInfo;
 import si.um.feri.kiberkmet.ui.FilterPanel;
 
+import java.util.Collections;
 import java.util.List;
 
 public class KiberkmetGame extends ApplicationAdapter {
@@ -131,10 +132,10 @@ public class KiberkmetGame extends ApplicationAdapter {
             Region owner = regionLayer.regionAt(point.x, point.y);
             if (tractor == null) regionLayer.setSelected(owner);
             if (field != null) {
-                parcelInfo.show(field.name, field.hectares(location.lat), "Njiva", owner, point, location, null);
+                parcelInfo.show(field.name, field.hectares(location.lat), "Njiva", owner, point, location, null, Collections.emptyList());
             } else {
                 parcelInfo.show(parcel.data.optString("name", "Parcela"), parcel.data.optDouble("areaHectares"),
-                    parcel.data.optString("typeOfUse", "Ostalo"), owner, point, location, parcel.data.optJSONObject("analysis"));
+                    parcel.data.optString("typeOfUse", "Ostalo"), owner, point, location, parcel.data.optJSONObject("analysis"), parcel.crops);
             }
             return;
         }

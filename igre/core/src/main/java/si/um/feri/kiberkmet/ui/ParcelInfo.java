@@ -17,6 +17,7 @@ import si.um.feri.kiberkmet.api.ParcelConditions;
 import si.um.feri.kiberkmet.map.utils.Geolocation;
 import si.um.feri.kiberkmet.regions.Region;
 
+import java.util.List;
 import java.util.Locale;
 import static si.um.feri.kiberkmet.api.ParcelConditions.value;
 
@@ -31,7 +32,7 @@ public class ParcelInfo implements Disposable {
     private final Vector2 point = new Vector2();
     private final Vector3 screen = new Vector3();
     private boolean left;
-    private final Label name, area, use, region, soil, weather, analysis;
+    private final Label name, area, use, region, soil, weather, analysis, crops;
     private static final Color MINT = Color.valueOf("95E3BD");
     private static final Color MUTED = Color.valueOf("BAD1CB");
 
@@ -55,6 +56,8 @@ public class ParcelInfo implements Disposable {
         heading("TLA");
         soil = line();
         analysis = line();
+        heading("PRIPOROČENI PRIDELKI");
+        crops = line();
         heading("VREME");
         weather = line();
         window.add(label("Vir: Open-Meteo", MUTED)).colspan(2).padTop(4).row();
@@ -98,7 +101,7 @@ public class ParcelInfo implements Disposable {
     }
 
     public void show(String title, double ha, String type, Region r, Vector2 position,
-                     Geolocation location, JSONObject saved) {
+                     Geolocation location, JSONObject saved, List<String> recommended) {
         point.set(position);
         name.setText(text(title.trim().isEmpty() ? "Neimenovana parcela" : title));
         area.setText(!Double.isFinite(ha) ? "-" : String.format(Locale.ROOT,
@@ -106,6 +109,7 @@ public class ParcelInfo implements Disposable {
         use.setText(text(type));
         region.setText(r == null ? "-" : text(r.name));
         analysis.setText(ParcelConditions.analysis(saved));
+        crops.setText(recommended.isEmpty() ? "Ni podatkov o tleh." : text(String.join(", ", recommended)));
         soil.setText("Nalagam ...");
         weather.setText("Nalagam ...");
         window.setVisible(true);
@@ -133,7 +137,7 @@ public class ParcelInfo implements Disposable {
 
     public void resize(int w, int h) {
         ScreenViewport v = (ScreenViewport) stage.getViewport();
-        v.setUnitsPerPixel(Math.max(1f, Math.max(380f/w, 560f/h)));
+        v.setUnitsPerPixel(Math.max(1f, Math.max(380f/w, 660f/h)));
         v.update(w, h, true);
         layout();
     }
