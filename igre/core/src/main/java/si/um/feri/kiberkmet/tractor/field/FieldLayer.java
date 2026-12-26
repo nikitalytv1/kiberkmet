@@ -112,7 +112,7 @@ public class FieldLayer implements Disposable {
             if (dx * dx + dy * dy < minGap * minGap) return;
         }
         if (!canAddPoint(x, y)) {
-            showMessage("Tocke ni mogoce postaviti: crte bi se sekale");
+            showMessage("Točke ni mogoče postaviti: črte bi se sekale");
             return;
         }
         draft.add(x, y);
@@ -126,11 +126,11 @@ public class FieldLayer implements Disposable {
     public Field finishDrawing() {
         if (!drawing || draftPointCount() < MIN_POINTS) return null;
         if (!canClose()) {
-            showMessage("Zemlje ni mogoce zakljuciti: zadnja crta bi sekala ostale");
+            showMessage("Zemlje ni mogoče zaključiti: zadnja črta bi sekala ostale");
             return null;
         }
         Field field = addField("Zemlja " + (fields.size() + 1), draft.toArray());
-        Gdx.app.log("Zemlja", "dodana, " + field.pointCount() + " tock");
+        Gdx.app.log("Zemlja", "dodana, " + field.pointCount() + " točk");
         cancelDrawing();
         return field;
     }

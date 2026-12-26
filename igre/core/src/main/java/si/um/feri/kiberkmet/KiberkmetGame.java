@@ -311,20 +311,19 @@ public class KiberkmetGame extends ApplicationAdapter {
         }
     }
 
-    // privzeta pisava podpira samo ASCII, zato brez šumnikov
     private String hintText() {
         if (tractor != null && fieldLayer.isDrawing()) {
             int n = fieldLayer.draftPointCount();
             String enter = n >= FieldLayer.MIN_POINTS
-                ? "Enter: koncaj zemljo"
-                : "Enter: koncaj zemljo (se " + (FieldLayer.MIN_POINTS - n) + " tock)";
-            String hint = "RISANJE  Space: postavi tocko (" + n + ")   " + enter + "   ESC: preklici risanje";
+                ? "Enter: končaj zemljo"
+                : "Enter: končaj zemljo (še " + (FieldLayer.MIN_POINTS - n) + " točk)";
+            String hint = "RISANJE  Space: postavi točko (" + n + ")   " + enter + "   ESC: prekliči risanje";
             String message = fieldLayer.getMessage(); // npr. zakaj točka ni bila dodana
             return message != null ? hint + "\n" + message : hint;
         }
         if (cameraController.isFollowing() && tractor != null) {
             StringBuilder hint = new StringBuilder()
-                .append("WASD / puscice: voznja   Shift: hitrost (").append(tractor.getSpeedMode().label).append(")")
+                .append("WASD / puščice: vožnja   Shift: hitrost (").append(tractor.getSpeedMode().label).append(")")
                 .append("   Space: risanje zemlje   ESC: odstrani traktor");
             Field here = fieldUnderTractor();
             if (here != null) {
@@ -332,17 +331,17 @@ public class KiberkmetGame extends ApplicationAdapter {
             }
             List<Field> fields = fieldLayer.visibleFields();
             if (fields.isEmpty()) {
-                hint.append("\n\nTvoje zemlje: se nobene");
+                hint.append("\n\nTvoje zemlje: še nobene");
             } else {
                 hint.append("\n\nTvoje zemlje (1-9 ali Tab: teleport):");
                 for (int i = 0; i < Math.min(9, fields.size()); i++) {
                     hint.append('\n').append(i + 1).append("  ").append(fields.get(i).name);
                 }
-                if (fields.size() > 9) hint.append("\n... in se ").append(fields.size() - 9).append(" (Tab)");
+                if (fields.size() > 9) hint.append("\n... in še ").append(fields.size() - 9).append(" (Tab)");
             }
             return hint.toString();
         }
-        return "Klik: parcela, njiva ali regija   Dvoklik: postavi traktor   F5: osvezi podatke"
+        return "Klik: parcela, njiva ali regija   Dvoklik: postavi traktor   F5: osveži podatke"
             + (parcelLayer.size() > 0 || !fieldLayer.visibleFields().isEmpty() ? "   P: naslednja parcela ali njiva" : "");
     }
 

@@ -152,10 +152,10 @@ public class ConfirmPopup extends InputAdapter implements Disposable {
         layout.setText(font, question);
         font.draw(batch, layout, x + (WIDTH - layout.width) / 2f, y + HEIGHT - 24f);
         font.setColor(Color.LIGHT_GRAY);
-        layout.setText(font, "Enter / R: potrdi   ESC: preklici");
+        layout.setText(font, "Enter / R: potrdi   ESC: prekliči");
         font.draw(batch, layout, x + (WIDTH - layout.width) / 2f, y + HEIGHT - 50f);
         font.setColor(Color.WHITE);
-        drawCentered("Preklici", cancelButton);
+        drawCentered("Prekliči", cancelButton);
         drawCentered(confirmLabel, confirmButton);
         batch.end();
     }
