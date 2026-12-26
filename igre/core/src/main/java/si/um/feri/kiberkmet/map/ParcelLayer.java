@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import si.um.feri.kiberkmet.map.utils.ZoomXY;
+import si.um.feri.kiberkmet.api.CropRecommendations;
 
 /** Parcele prijavljenega uporabnika. Lokalna zemljišča traktorja so v FieldLayer. */
 public class ParcelLayer implements Disposable {
@@ -23,10 +24,12 @@ public class ParcelLayer implements Disposable {
     private final Rectangle mapBounds;
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final List<Parcel> parcels = new ArrayList<>();
+    private final List<Parcel> all = new ArrayList<>();
     private String summary = "";
 
     public static class Parcel {
         public final JSONObject data;
+        public final List<String> crops;
         public final Vector2 point;
         final MapPolygon polygon;
         final Color color;
@@ -40,6 +43,7 @@ public class ParcelLayer implements Disposable {
             }
             polygon = new MapPolygon(geometry.getJSONArray("coordinates"), beginTile);
             point = polygon.samplePoint();
+            crops = CropRecommendations.forParcel(data);
             color = colorFor(data.optString("typeOfUse", "Ostalo"));
             // Če se rob vrne po isti poti, ima parcela v PostGIS površino 0.
             outlineOnly = data.optDouble("areaHectares", Double.NaN) == 0;
@@ -53,14 +57,14 @@ public class ParcelLayer implements Disposable {
 
     /** Po prijavi in F5 zamenjamo celoten seznam, da izginejo tudi izbrisane parcele. */
     public void setParcels(JSONArray data) {
-        parcels.clear();
+        all.clear();
         int outside = 0;
         int outlines = 0;
         for (int i = 0; i < data.length(); i++) {
             try {
                 Parcel parcel = new Parcel(data.getJSONObject(i), beginTile);
                 if (mapBounds.overlaps(parcel.polygon.bounds)) {
-                    parcels.add(parcel);
+                    all.add(parcel);
                     if (parcel.outlineOnly) outlines++;
                 } else {
                     outside++;
@@ -69,15 +73,23 @@ public class ParcelLayer implements Disposable {
                 Gdx.app.error("Parcele", "Preskočena neveljavna parcela na indeksu " + i);
             }
         }
-        int invalid = data.length() - parcels.size() - outside;
-        summary = data.length() == 0 ? "" : "   Na zemljevidu: " + parcels.size();
+        filter(p -> true);
+        int invalid = data.length() - all.size() - outside;
+        summary = "";
         if (outside > 0) summary += "   Zunaj zemljevida: " + outside;
         if (outlines > 0) summary += "   Brez povrsine (samo obris): " + outlines;
         if (invalid > 0) summary += "   Neveljavne: " + invalid;
     }
 
     public String summary() {
-        return summary;
+        return (all.isEmpty() ? "" : "   Vidne spletne parcele: " + parcels.size()) + summary;
+    }
+
+    public List<Parcel> allParcels() { return java.util.Collections.unmodifiableList(all); }
+
+    public void filter(java.util.function.Predicate<Parcel> match) {
+        parcels.clear();
+        for (Parcel p : all) if (match.test(p)) parcels.add(p);
     }
 
     public int size() {
