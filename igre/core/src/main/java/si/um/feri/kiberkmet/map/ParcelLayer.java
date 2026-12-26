@@ -92,6 +92,8 @@ public class ParcelLayer implements Disposable {
         return (all.isEmpty() ? "" : "   Vidne spletne parcele: " + parcels.size()) + summary;
     }
 
+    public List<Parcel> visibleParcels() { return java.util.Collections.unmodifiableList(parcels); }
+
     public List<Parcel> allParcels() { return java.util.Collections.unmodifiableList(all); }
 
     public void filter(java.util.function.Predicate<Parcel> match) {

@@ -23,7 +23,7 @@ public class RegionInfoLabel implements Disposable {
     private static final float LINE = 22f;
     private static final float CHIP = 26f;
     private static final Set<String> KEYS = new HashSet<>(Arrays.asList(
-        "Klik", "Dvoklik", "F5", "P", "WASD / puščice", "Shift", "Space", "Enter", "ESC", "E", "R", "M"));
+        "Klik", "Dvoklik", "F5", "P", "WASD / puščice", "Shift", "Space", "Enter", "ESC", "E", "R", "M", "V"));
 
     private final SpriteBatch batch = new SpriteBatch();
     private final BitmapFont font = MapFonts.create(14);

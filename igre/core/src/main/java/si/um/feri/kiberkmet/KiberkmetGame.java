@@ -19,6 +19,7 @@ import si.um.feri.kiberkmet.tractor.TractorTrail;
 import si.um.feri.kiberkmet.map.MapCameraController;
 import si.um.feri.kiberkmet.map.ParcelLayer;
 import si.um.feri.kiberkmet.map.TileManager;
+import si.um.feri.kiberkmet.map.WeatherLayer;
 import si.um.feri.kiberkmet.map.utils.Constants;
 import si.um.feri.kiberkmet.map.utils.Geolocation;
 import si.um.feri.kiberkmet.map.utils.MapRasterTiles;
@@ -57,6 +58,7 @@ public class KiberkmetGame extends ApplicationAdapter {
     private ParcelInfo parcelInfo;
     private FilterPanel filters;
     private MapControls controls;
+    private WeatherLayer weather;
     private TractorTrail trail; // obstaja skupaj s traktorjem
     private float[] selection; // oglišča izbrane parcele ali njive
     private SpriteBatch batch;
@@ -122,6 +124,7 @@ public class KiberkmetGame extends ApplicationAdapter {
                 }
                 cameraController.animateShowAll();
             });
+        weather = new WeatherLayer(bt);
         backendData = new BackendData();
         backendData.setOnParcelsChanged(data -> {
             parcelInfo.close();
@@ -206,6 +209,7 @@ public class KiberkmetGame extends ApplicationAdapter {
             keysFree = false;
         }
         if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.F5)) backendData.reload();
+        if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.V)) weather.nextMode();
         if (keysFree && (Gdx.input.isKeyJustPressed(Input.Keys.EQUALS) || Gdx.input.isKeyJustPressed(Input.Keys.PLUS)
             || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_ADD))) cameraController.zoomCentered(1f / 1.6f);
         if (keysFree && (Gdx.input.isKeyJustPressed(Input.Keys.MINUS)
@@ -245,6 +249,14 @@ public class KiberkmetGame extends ApplicationAdapter {
             tractor.render(batch, camera);
         }
         if (parcelInfo.visible()) parcelLayer.renderSelection(camera, selection);
+        weather.begin();
+        for (ParcelLayer.Parcel p : parcelLayer.visibleParcels()) {
+            weather.add(p.data.optString("id", p.point.toString()), p.point, p.area(), camera);
+        }
+        for (Field f : fieldLayer.visibleFields()) {
+            weather.add(f.center().toString(), f.center(), f.bounds(), camera);
+        }
+        weather.render();
         parcelInfo.renderMarker(camera);
         fieldLayer.renderLabels(camera);
         attribution.render();
@@ -368,7 +380,8 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (cameraController.isFollowing() && tractor != null) {
             StringBuilder hint = new StringBuilder()
                 .append("WASD / puščice: vožnja   Shift: hitrost (").append(tractor.getSpeedMode().label).append(")")
-                .append("   Space: risanje zemlje   M: vlaga tal   ESC: odstrani traktor")
+                .append("   Space: risanje zemlje   M: vlaga tal   V: vreme (").append(weather.mode().label)
+                .append(")   ESC: odstrani traktor")
                 .append('\n').append(trail.status());
             Field here = fieldUnderTractor();
             if (here != null) {
@@ -386,7 +399,7 @@ public class KiberkmetGame extends ApplicationAdapter {
             }
             return hint.toString();
         }
-        return "Klik: parcela, njiva ali regija   Dvoklik: postavi traktor   F5: osveži podatke"
+        return "Klik: parcela, njiva ali regija   Dvoklik: postavi traktor   F5: osveži podatke   V: vreme (" + weather.mode().label + ")"
             + (parcelLayer.size() > 0 || !fieldLayer.visibleFields().isEmpty() ? "   P: naslednja parcela ali njiva" : "");
     }
 
@@ -411,6 +424,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (backendData != null) backendData.dispose();
         if (parcelLayer != null) parcelLayer.dispose();
         if (filters != null) filters.dispose();
+        if (weather != null) weather.dispose();
         if (controls != null) controls.dispose();
         if (parcelInfo != null) parcelInfo.dispose();
         if (attribution != null) attribution.dispose();
