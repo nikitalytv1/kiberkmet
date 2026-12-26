@@ -92,7 +92,6 @@ public class FieldNameInput extends InputAdapter implements Disposable {
     @Override
     public boolean keyTyped(char c) {
         if (!active) return false;
-        // samo znaki, ki jih privzeta pisava zna izrisati (ASCII, brez šumnikov)
         if (c >= 32 && c != 127 && text.length() < MAX_LENGTH && font.getData().hasGlyph(c)) text.append(c);
         return true;
     }

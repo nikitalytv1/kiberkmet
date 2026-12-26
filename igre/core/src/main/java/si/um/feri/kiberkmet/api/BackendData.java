@@ -46,7 +46,7 @@ public class BackendData implements Disposable {
                 email = login.getProperty("KIBERKMET_EMAIL");
                 password = login.getProperty("KIBERKMET_PASSWORD");
             } catch (IOException e) {
-                fail("Datoteke kiberkmet/.env ni mogoce prebrati.", false);
+                fail("Datoteke kiberkmet/.env ni mogoče prebrati.", false);
                 return;
             }
         }

@@ -77,7 +77,7 @@ public class ParcelLayer implements Disposable {
         int invalid = data.length() - all.size() - outside;
         summary = "";
         if (outside > 0) summary += "   Zunaj zemljevida: " + outside;
-        if (outlines > 0) summary += "   Brez povrsine (samo obris): " + outlines;
+        if (outlines > 0) summary += "   Brez površine (samo obris): " + outlines;
         if (invalid > 0) summary += "   Neveljavne: " + invalid;
     }
 
