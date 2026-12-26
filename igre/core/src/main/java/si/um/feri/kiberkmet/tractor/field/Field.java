@@ -63,6 +63,9 @@ public class Field {
     }
 
     /** Točka znotraj zemlje (za napis in teleport traktorja). */
+    /** Oglišča njive (x, y, x, y ...). */
+    public float[] outline() { return vertices; }
+
     public Vector2 center() {
         return center;
     }

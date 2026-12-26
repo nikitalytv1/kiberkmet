@@ -31,6 +31,8 @@ import si.um.feri.kiberkmet.ui.FieldNameInput;
 import si.um.feri.kiberkmet.ui.RegionInfoLabel;
 import si.um.feri.kiberkmet.ui.ParcelInfo;
 import si.um.feri.kiberkmet.ui.FilterPanel;
+import si.um.feri.kiberkmet.ui.MapControls;
+import si.um.feri.kiberkmet.ui.Theme;
 
 import java.util.Collections;
 import java.util.List;
@@ -53,6 +55,8 @@ public class KiberkmetGame extends ApplicationAdapter {
     private int nextParcel;
     private ParcelInfo parcelInfo;
     private FilterPanel filters;
+    private MapControls controls;
+    private float[] selection; // oglišča izbrane parcele ali njive
     private SpriteBatch batch;
     private Tractor tractor; // null, dokler igralec ne dvoklikne na regijo
     private FieldLayer fieldLayer; // narisane zemlje in risanje nove
@@ -105,6 +109,18 @@ public class KiberkmetGame extends ApplicationAdapter {
             nextParcel = 0;
             lastTeleport = -1;
         });
+        controls = new MapControls(parcelInfo.stage, parcelLayer,
+            () -> cameraController.zoomCentered(1f / 1.6f),
+            () -> cameraController.zoomCentered(1.6f),
+            () -> {
+                parcelInfo.close();
+                if (tractor != null) {
+                    tractor.dispose();
+                    tractor = null;
+                    fieldLayer.cancelDrawing();
+                }
+                cameraController.animateShowAll();
+            });
         backendData = new BackendData();
         backendData.setOnParcelsChanged(data -> {
             parcelInfo.close();
@@ -130,7 +146,11 @@ public class KiberkmetGame extends ApplicationAdapter {
             Vector2 point = field != null ? field.center() : parcel.point;
             Geolocation location = MapRasterTiles.getGeolocation(point.x, point.y, beginTile.x, beginTile.y);
             Region owner = regionLayer.regionAt(point.x, point.y);
-            if (tractor == null) regionLayer.setSelected(owner);
+            if (tractor == null) {
+                regionLayer.setSelected(owner);
+                cameraController.focus(field != null ? field.bounds() : parcel.area(), ParcelInfo.WIDTH + 28f);
+            }
+            selection = field != null ? field.outline() : parcel.ring();
             if (field != null) {
                 parcelInfo.show(field.name, field.hectares(location.lat), "Njiva", owner, point, location, null, Collections.emptyList());
             } else {
@@ -177,6 +197,10 @@ public class KiberkmetGame extends ApplicationAdapter {
             keysFree = false;
         }
         if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.F5)) backendData.reload();
+        if (keysFree && (Gdx.input.isKeyJustPressed(Input.Keys.EQUALS) || Gdx.input.isKeyJustPressed(Input.Keys.PLUS)
+            || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_ADD))) cameraController.zoomCentered(1f / 1.6f);
+        if (keysFree && (Gdx.input.isKeyJustPressed(Input.Keys.MINUS)
+            || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_SUBTRACT))) cameraController.zoomCentered(1.6f);
         if (keysFree && tractor == null && Gdx.input.isKeyJustPressed(Input.Keys.P)) {
             filters.close();
             parcelInfo.close();
@@ -204,10 +228,12 @@ public class KiberkmetGame extends ApplicationAdapter {
         parcelLayer.render(camera);
         fieldLayer.render(camera, tractor != null ? tractor.getPosition() : null);
         if (tractor != null) tractor.render(batch, camera);
+        if (parcelInfo.visible()) parcelLayer.renderSelection(camera, selection);
         parcelInfo.renderMarker(camera);
         fieldLayer.renderLabels(camera);
         attribution.render();
-        regionInfo.render(regionLayer.getSelected(), hintText() + "\n" + backendData.getStatus() + parcelLayer.summary());
+        regionInfo.render(regionLayer.getSelected(), hintText(), backendData.getStatus() + parcelLayer.summary());
+        controls.update(parcelInfo.rightEdge(), !parcelInfo.visible() && !filters.open());
         parcelInfo.render();
         nameInput.render();
         confirmPopup.render();
@@ -367,7 +393,9 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (backendData != null) backendData.dispose();
         if (parcelLayer != null) parcelLayer.dispose();
         if (filters != null) filters.dispose();
+        if (controls != null) controls.dispose();
         if (parcelInfo != null) parcelInfo.dispose();
         if (attribution != null) attribution.dispose();
+        Theme.dispose();
     }
 }

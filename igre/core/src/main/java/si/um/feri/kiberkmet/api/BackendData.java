@@ -138,7 +138,7 @@ public class BackendData implements Disposable {
                 // Ohranimo celoten odgovor: geometrijo, analize, cropPlans in vsa ostala polja.
                 setParcels(new JSONArray(json));
                 loading = false;
-                status = "Osvezeno ob " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+                status = "Osveženo ob " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
                     + "   Pridobljenih parcel: " + parcels.length();
                 Gdx.app.log("Backend", status);
             }

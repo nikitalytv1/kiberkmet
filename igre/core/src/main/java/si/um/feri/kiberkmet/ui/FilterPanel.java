@@ -17,7 +17,6 @@ import java.util.TreeSet;
 public final class FilterPanel implements Disposable {
     private static final String NONE = "Brez priporočila";
     private final BitmapFont font = MapFonts.create(16);
-    private final Texture pixel;
     private final Texture arrow;
     private final Table root = new Table(), panel = new Table();
     private final SelectBox<String> use, region, crop;
@@ -33,35 +32,29 @@ public final class FilterPanel implements Disposable {
         this.fields = fields;
         this.regions = regions;
         this.changed = changed;
-        Pixmap image = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-        image.setColor(Color.WHITE);
-        image.fill();
-        pixel = new Texture(image);
-        image.dispose();
         Pixmap icon = new Pixmap(12, 8, Pixmap.Format.RGBA8888);
         icon.setColor(Color.valueOf("95E3BD"));
         icon.fillTriangle(0, 1, 11, 1, 6, 7);
         arrow = new Texture(icon);
         icon.dispose();
-        TextureRegionDrawable white = new TextureRegionDrawable(pixel);
-        Drawable dark = white.tint(Color.valueOf("102D29"));
-        Drawable green = white.tint(Color.valueOf("24594C"));
-        Drawable light = white.tint(Color.valueOf("367864"));
+        Drawable dark = Theme.round(Theme.PANEL, 12);
+        Drawable green = Theme.round(Theme.BUTTON, 8);
+        Drawable light = Theme.round(Theme.HOVER, 8);
         green.setLeftWidth(12);
         green.setRightWidth(28);
         List.ListStyle list = new List.ListStyle(font, Color.WHITE, Color.WHITE, light);
-        list.background = dark;
-        list.over = green;
+        list.background = Theme.round(Theme.TILE, 8);
         light.setLeftWidth(12);
         light.setTopHeight(6);
         light.setBottomHeight(6);
-        Drawable thumb = white.tint(Color.valueOf("95E3BD"));
+        Drawable thumb = Theme.round(Theme.ACCENT, 6);
         thumb.setMinWidth(5);
         thumb.setMinHeight(18);
         ScrollPane.ScrollPaneStyle scroll = new ScrollPane.ScrollPaneStyle();
         scroll.vScrollKnob = thumb;
         SelectBox.SelectBoxStyle style = new SelectBox.SelectBoxStyle(font, Color.WHITE, green, scroll, list);
-        TextButton.TextButtonStyle buttons = new TextButton.TextButtonStyle(green, light, null, font);
+        TextButton.TextButtonStyle buttons = new TextButton.TextButtonStyle(Theme.round(Theme.BUTTON, 8), light, null, font);
+        buttons.over = Theme.round(Theme.HOVER, 8);
         toggle = new TextButton("Filtri  [F]", buttons);
         toggle.addListener(click(this::toggle));
         root.setFillParent(true);
@@ -74,7 +67,7 @@ public final class FilterPanel implements Disposable {
                 return true;
             }
         });
-        panel.pad(16);
+        panel.pad(18);
         panel.defaults().width(302).left();
         use = selector("Vrsta rabe", style);
         use.setItems("Vse vrste", "Njiva", "Travnik", "Vinograd", "Sadovnjak", "Gozd", "Vrt", "Ostalo");
@@ -168,7 +161,10 @@ public final class FilterPanel implements Disposable {
         if (open()) close();
         else {
             root.toFront();
+            panel.clearActions();
             panel.setVisible(true);
+            panel.getColor().a = 0;
+            panel.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeIn(0.2f));
         }
     }
 
@@ -183,7 +179,6 @@ public final class FilterPanel implements Disposable {
         close();
         root.remove();
         font.dispose();
-        pixel.dispose();
         arrow.dispose();
     }
 }

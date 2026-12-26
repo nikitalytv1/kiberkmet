@@ -35,7 +35,7 @@ import si.um.feri.kiberkmet.map.utils.ZoomXY;
 public class TileManager implements Disposable {
 
     public static final int MIN_LEVEL = Constants.ZOOM;
-    public static final int MAX_LEVEL = 17;
+    public static final int MAX_LEVEL = 19;
 
     private static final int MAX_TEXTURES = 150;       // ~1 MB grafičnega pomnilnika na ploščico
     private static final int LOADER_THREADS = 4;

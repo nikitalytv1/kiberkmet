@@ -4,13 +4,12 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.TimeUtils;
 
 /**
  * Pojavno okno z vprašanjem in gumboma "Da" / "Ne".
@@ -24,13 +23,9 @@ public class ConfirmPopup extends InputAdapter implements Disposable {
     private static final float BUTTON_W = 120f;
     private static final float BUTTON_H = 32f;
 
-    private static final Color CONFIRM_COLOR = new Color(0.75f, 0.18f, 0.15f, 1f);
     private static final Color CONFIRM_HOVER = new Color(0.90f, 0.25f, 0.20f, 1f);
-    private static final Color CANCEL_COLOR = new Color(0.35f, 0.35f, 0.35f, 1f);
-    private static final Color CANCEL_HOVER = new Color(0.50f, 0.50f, 0.50f, 1f);
 
     private final SpriteBatch batch = new SpriteBatch();
-    private final ShapeRenderer shapes = new ShapeRenderer();
     private final BitmapFont font = MapFonts.create(15);
     private final GlyphLayout layout = new GlyphLayout();
     private final Rectangle confirmButton = new Rectangle(); // koordinate zaslona, y navzgor
@@ -48,6 +43,7 @@ public class ConfirmPopup extends InputAdapter implements Disposable {
      * @param confirmLabel napis na gumbu za potrditev, npr. "Odstrani"
      */
     public void open(String question, String confirmLabel, Runnable onConfirm) {
+        openedAt = TimeUtils.millis();
         this.question = question;
         this.confirmLabel = confirmLabel;
         this.onConfirm = onConfirm;
@@ -119,6 +115,8 @@ public class ConfirmPopup extends InputAdapter implements Disposable {
         return active;
     }
 
+    private long openedAt;
+
     public void render() {
         if (!active) return;
         int width = Gdx.graphics.getWidth();
@@ -131,23 +129,15 @@ public class ConfirmPopup extends InputAdapter implements Disposable {
         float mouseX = Gdx.input.getX();
         float mouseY = height - Gdx.input.getY();
 
-        shapes.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
-        Gdx.gl.glEnable(GL20.GL_BLEND);
-        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-        shapes.begin(ShapeRenderer.ShapeType.Filled);
-        shapes.setColor(0f, 0f, 0f, 0.4f); // zatemnitev ozadja
-        shapes.rect(0, 0, width, height);
-        shapes.setColor(0.12f, 0.12f, 0.12f, 0.95f);
-        shapes.rect(x, y, WIDTH, HEIGHT);
-        shapes.setColor(cancelButton.contains(mouseX, mouseY) ? CANCEL_HOVER : CANCEL_COLOR);
-        shapes.rect(cancelButton.x, cancelButton.y, cancelButton.width, cancelButton.height);
-        shapes.setColor(confirmButton.contains(mouseX, mouseY) ? CONFIRM_HOVER : CONFIRM_COLOR);
-        shapes.rect(confirmButton.x, confirmButton.y, confirmButton.width, confirmButton.height);
-        shapes.end();
-        Gdx.gl.glDisable(GL20.GL_BLEND);
-
+        float alpha = Math.min(1f, (TimeUtils.millis() - openedAt) / 180f);
         batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
         batch.begin();
+        Theme.draw(batch, Theme.SHADOW, 2, 0, 0, width, height, alpha * 2f);
+        Theme.draw(batch, Theme.PANEL, 12, x, y, WIDTH, HEIGHT, alpha);
+        Theme.draw(batch, cancelButton.contains(mouseX, mouseY) ? Theme.HOVER : Theme.TILE, 8,
+            cancelButton.x, cancelButton.y, cancelButton.width, cancelButton.height, alpha);
+        Theme.draw(batch, confirmButton.contains(mouseX, mouseY) ? CONFIRM_HOVER : Theme.DANGER, 8,
+            confirmButton.x, confirmButton.y, confirmButton.width, confirmButton.height, alpha);
         font.setColor(Color.WHITE);
         layout.setText(font, question);
         font.draw(batch, layout, x + (WIDTH - layout.width) / 2f, y + HEIGHT - 24f);
@@ -168,7 +158,6 @@ public class ConfirmPopup extends InputAdapter implements Disposable {
     @Override
     public void dispose() {
         batch.dispose();
-        shapes.dispose();
         font.dispose();
     }
 }
