@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTab(itemId: Int) {
         val fragment: Fragment = when (itemId) {
-            R.id.tab_photo -> PlaceholderFragment.create(PlannedTab.PHOTO)
+            R.id.tab_photo -> PhotoFragment()
             R.id.tab_events -> PlaceholderFragment.create(PlannedTab.EVENTS)
             R.id.tab_simulation -> PlaceholderFragment.create(PlannedTab.SIMULATION)
             R.id.tab_sensors -> CaptureFragment()

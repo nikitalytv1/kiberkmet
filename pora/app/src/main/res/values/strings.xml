@@ -13,7 +13,6 @@
     <string name="map_title">Zemljevid</string>
     <string name="planned_map">Tukaj bo zemljevid s tvojimi njivami in zadnjimi podatki z njih.</string>
     <string name="photo_title">Fotografiraj</string>
-    <string name="planned_photo">Tukaj boš fotografiral rastlino in izvedel, katera je in kako zdrava je.</string>
     <string name="planned_events">Tukaj boš objavil dogodke na njivi, na primer točo ali pozebo.</string>
     <string name="planned_simulation">Tukaj boš simuliral podatke, ki jih telefon ne zna izmeriti, na primer temperaturo in vlago tal.</string>
 
@@ -58,4 +57,11 @@
     <string name="upload_logged_out">Za pošiljanje se prijavi.</string>
     <string name="upload_ok">Zadnja meritev je poslana.</string>
     <string name="upload_failed">Pošiljanje ni uspelo.</string>
+
+    <string name="photo_take">Fotografiraj</string>
+    <string name="photo_none">Ni še nobene fotografije.</string>
+    <string name="photo_locating">Določam lokacijo …</string>
+    <string name="photo_no_location">Fotografija je shranjena, lokacija ni na voljo.</string>
+    <string name="photo_info">%1$s\n%2$.5f°, %3$.5f°</string>
+    <string name="photo_no_camera">Na napravi ni aplikacije za kamero.</string>
 </resources>
