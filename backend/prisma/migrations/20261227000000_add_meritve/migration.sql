@@ -1,0 +1,15 @@
+CREATE TABLE "Meritev" (
+    "id" TEXT NOT NULL,
+    "type" VARCHAR(30) NOT NULL,
+    "value" DOUBLE PRECISION NOT NULL,
+    "latitude" DOUBLE PRECISION NOT NULL,
+    "longitude" DOUBLE PRECISION NOT NULL,
+    "measuredAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "userId" TEXT NOT NULL,
+
+    CONSTRAINT "Meritev_pkey" PRIMARY KEY ("id")
+);
+
+ALTER TABLE "Meritev" ADD CONSTRAINT "Meritev_userId_fkey"
+    FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
