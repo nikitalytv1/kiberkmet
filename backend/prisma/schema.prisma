@@ -13,6 +13,7 @@ model User {
   password  String
   createdAt DateTime @default(now())
   parcele   Parcela[]
+  meritve   Meritev[]
 }
 
 model Parcela {
@@ -74,4 +75,17 @@ model Pridelek {
 
   parcelaId   String
   parcela     Parcela  @relation(fields: [parcelaId], references: [id])
+}
+
+model Meritev {
+  id         String   @id @default(uuid())
+  type       String   @db.VarChar(30)
+  value      Float
+  latitude   Float
+  longitude  Float
+  measuredAt DateTime
+  createdAt  DateTime @default(now())
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
