@@ -47,4 +47,15 @@
     <string name="service_channel">Zajem podatkov</string>
     <string name="service_title">Kiberkmet zajema podatke</string>
     <string name="service_text">Odpri aplikacijo, če želiš zajem ustaviti ali spremeniti.</string>
+
+    <string name="login">Prijava</string>
+    <string name="login_server">Naslov strežnika</string>
+    <string name="login_email">E-pošta</string>
+    <string name="login_password">Geslo</string>
+    <string name="login_cancel">Prekliči</string>
+    <string name="login_failed">Prijava ni uspela. Preveri naslov, e-pošto in geslo.</string>
+    <string name="upload_ready">Prijavljen: meritve se pošiljajo.</string>
+    <string name="upload_logged_out">Za pošiljanje se prijavi.</string>
+    <string name="upload_ok">Zadnja meritev je poslana.</string>
+    <string name="upload_failed">Pošiljanje ni uspelo.</string>
 </resources>

@@ -71,7 +71,7 @@ class CaptureService : Service() {
     private suspend fun captureEvery(source: DataSource, intervalMillis: Long) {
         while (scope.isActive) {
             val start = SystemClock.elapsedRealtime()
-            CaptureStore.publish(source, capture(source))
+            publishAndSend(source, capture(source))
             // interval šteje od začetka do začetka zajema, ne od konca
             delay(intervalMillis - (SystemClock.elapsedRealtime() - start))
         }

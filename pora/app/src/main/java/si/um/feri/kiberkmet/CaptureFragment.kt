@@ -8,15 +8,20 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.json.JSONException
+import si.um.feri.kiberkmet.databinding.DialogLoginBinding
 import si.um.feri.kiberkmet.databinding.FragmentCaptureBinding
 import si.um.feri.kiberkmet.databinding.ItemSensorBinding
+import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 
@@ -24,6 +29,7 @@ import java.util.Date
 class CaptureFragment : Fragment() {
 
     private lateinit var settings: CaptureSettings
+    private lateinit var uploadStatus: TextView
     private lateinit var rows: Map<DataSource, ItemSensorBinding>
     private var captureJob: Job? = null
 
@@ -59,11 +65,18 @@ class CaptureFragment : Fragment() {
             DataSource.VIBRATION to binding.vibration
         )
         rows.forEach { (source, row) -> setUpRow(source, row) }
+        binding.loginButton.setOnClickListener { showLogin() }
+        uploadStatus = binding.uploadStatus
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                UploadStatus.latest.collect { showUploadStatus(it) }
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 CaptureStore.latest.collect { results ->
@@ -83,6 +96,41 @@ class CaptureFragment : Fragment() {
         super.onSaveInstanceState(outState)
         outState.putString(PENDING_SOURCE, pendingSource?.name)
         outState.putBoolean(PENDING_REPEAT, pendingRepeat)
+    }
+
+    private fun showUploadStatus(status: Int?) {
+        val loggedIn = ServerSession(requireContext()).loggedIn
+        uploadStatus.setText(status ?: if (loggedIn) R.string.upload_ready else R.string.upload_logged_out)
+    }
+
+    private fun showLogin() {
+        val session = ServerSession(requireContext())
+        val form = DialogLoginBinding.inflate(layoutInflater)
+        form.server.setText(session.server)
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.login)
+            .setView(form.root)
+            .setNegativeButton(R.string.login_cancel, null)
+            .setPositiveButton(R.string.login) { _, _ ->
+                val server = form.server.text.toString().trim()
+                val email = form.email.text.toString().trim()
+                val password = form.password.text.toString()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val status = try {
+                        session.login(server, email, password)
+                        R.string.upload_ready
+                    } catch (e: IOException) {
+                        R.string.login_failed
+                    } catch (e: JSONException) {
+                        R.string.login_failed
+                    } catch (e: IllegalArgumentException) {
+                        R.string.login_failed // naslov strežnika ni veljaven URL
+                    }
+                    UploadStatus.latest.value = status
+                    showUploadStatus(status)
+                }
+            }
+            .show()
     }
 
     private fun setUpRow(source: DataSource, row: ItemSensorBinding) {
@@ -143,7 +191,7 @@ class CaptureFragment : Fragment() {
             rows.values.forEach { it.captureNow.isEnabled = false }
             rows.getValue(source).result.setText(R.string.capture_measure)
             try {
-                CaptureStore.publish(source, context.capture(source))
+                context.publishAndSend(source, context.capture(source))
             } finally {
                 if (view != null) { // ob preklicu zaradi menjave zavihka pogleda ni več
                     rows.values.forEach { it.captureNow.isEnabled = true }
