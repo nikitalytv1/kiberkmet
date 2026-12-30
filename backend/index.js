@@ -11,6 +11,7 @@ import statisticsRoutes from "./routes/statistics.routes.js";
 import regionRoutes from "./routes/regions.routes.js";
 import { initWebSocketServer } from "./websocket.js";
 import meritveRoutes from "./routes/meritve.routes.js";
+import dogodkiRoutes from "./routes/dogodki.routes.js";
 
 BigInt.prototype.toJSON = function() {
   return this.toString();
@@ -40,6 +41,7 @@ app.use("/api/soil", soilRoutes);
 app.use("/api/statistics", statisticsRoutes);
 app.use("/api/regions", regionRoutes);
 app.use("/api/meritve", meritveRoutes);
+app.use("/api/dogodki", dogodkiRoutes);
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {

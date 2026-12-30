@@ -14,7 +14,6 @@ enum class PlannedTab(
     @param:StringRes val title: Int, @param:StringRes val text: Int, @param:DrawableRes val icon: Int
 ) {
     HOME(R.string.map_title, R.string.planned_map, R.drawable.ic_map),
-    EVENTS(R.string.tab_events, R.string.planned_events, R.drawable.ic_events),
     SIMULATION(R.string.tab_simulation, R.string.planned_simulation, R.drawable.ic_simulation)
 }
 

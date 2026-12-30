@@ -14,6 +14,7 @@ model User {
   createdAt DateTime @default(now())
   parcele   Parcela[]
   meritve   Meritev[]
+  dogodki   Dogodek[]
 }
 
 model Parcela {
@@ -84,6 +85,19 @@ model Meritev {
   latitude   Float
   longitude  Float
   measuredAt DateTime
+  createdAt  DateTime @default(now())
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Dogodek {
+  id         String   @id @default(uuid())
+  tema       String   @db.VarChar(30)
+  opis       String?  @db.VarChar(500)
+  latitude   Float
+  longitude  Float
+  occurredAt DateTime
   createdAt  DateTime @default(now())
 
   userId     String
