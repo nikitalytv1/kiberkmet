@@ -10,6 +10,7 @@ import soilRoutes from "./routes/soil.routes.js";
 import statisticsRoutes from "./routes/statistics.routes.js";
 import regionRoutes from "./routes/regions.routes.js";
 import { initWebSocketServer } from "./websocket.js";
+import { initMqtt } from "./mqtt.js";
 import meritveRoutes from "./routes/meritve.routes.js";
 import dogodkiRoutes from "./routes/dogodki.routes.js";
 
@@ -46,4 +47,5 @@ app.use("/api/dogodki", dogodkiRoutes);
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  initMqtt();
 });

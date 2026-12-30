@@ -44,6 +44,25 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-kiberkmet}
 
+  # Posrednik za sporočila s telefona; zažene se le z: docker compose --profile mqtt up -d
+  mqtt:
+    image: eclipse-mosquitto:2
+    profiles: ["mqtt"]
+    ports:
+      - "1883:1883"
+    environment:
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:-}
+      MQTT_APP_PASSWORD: ${MQTT_APP_PASSWORD:-}
+    volumes:
+      - ./mqtt:/kiberkmet:ro
+      - mqtt_data:/mosquitto/data
+    command: ["sh", "/kiberkmet/zagon.sh"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+
   frontend:
     build:
       context: ./frontend
@@ -58,3 +77,4 @@ services:
 
 volumes:
   db_data:
+  mqtt_data:
