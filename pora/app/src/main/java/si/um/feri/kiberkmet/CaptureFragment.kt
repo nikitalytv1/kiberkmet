@@ -107,6 +107,8 @@ class CaptureFragment : Fragment() {
         val session = ServerSession(requireContext())
         val form = DialogLoginBinding.inflate(layoutInflater)
         form.server.setText(session.server)
+        form.broker.setText(session.broker)
+        form.brokerPassword.setText(session.brokerPassword)
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.login)
             .setView(form.root)
@@ -115,10 +117,14 @@ class CaptureFragment : Fragment() {
                 val server = form.server.text.toString().trim()
                 val email = form.email.text.toString().trim()
                 val password = form.password.text.toString()
+                val broker = form.broker.text.toString().trim()
+                val brokerPassword = form.brokerPassword.text.toString()
                 viewLifecycleOwner.lifecycleScope.launch {
                     val status = try {
-                        session.login(server, email, password)
+                        session.login(server, email, password, broker, brokerPassword)
                         R.string.upload_ready
+                    } catch (e: BrokerException) {
+                        R.string.login_broker_failed
                     } catch (e: IOException) {
                         R.string.login_failed
                     } catch (e: JSONException) {

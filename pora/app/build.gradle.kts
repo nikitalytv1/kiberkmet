@@ -46,4 +46,6 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     implementation(libs.okhttp)
+    implementation(libs.paho.mqtt)
+    testImplementation(libs.json) // na računalniku je org.json iz Androida brez vsebine
 }

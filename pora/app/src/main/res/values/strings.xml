@@ -50,6 +50,10 @@
     <string name="login_server">Naslov strežnika</string>
     <string name="login_email">E-pošta</string>
     <string name="login_password">Geslo</string>
+    <string name="login_broker">Posrednik MQTT</string>
+    <string name="login_broker_password">Geslo posrednika</string>
+    <string name="login_broker_hint">Posrednik ni obvezen. Brez njega se podatki pošiljajo neposredno na strežnik.</string>
+    <string name="login_broker_failed">Posrednik MQTT ni dosegljiv ali pa je zavrnil prijavo. Preveri naslov in geslo posrednika.</string>
     <string name="login_cancel">Prekliči</string>
     <string name="login_failed">Prijava ni uspela. Preveri naslov, e-pošto in geslo.</string>
     <string name="upload_ready">Prijavljen: meritve se pošiljajo.</string>

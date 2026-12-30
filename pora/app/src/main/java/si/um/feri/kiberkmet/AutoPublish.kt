@@ -47,7 +47,7 @@ suspend fun Context.publishIfExtreme(source: DataSource, data: CapturedData<Floa
     val text = if (source == DataSource.LIGHT) R.string.auto_light else R.string.auto_vibration
     val event = Event(topic, getString(text, data.value), data.timestampMillis, data.latitude, data.longitude)
     try {
-        ServerSession(this).authorized { api, token -> api.publish(token, event) }
+        ServerSession(this).send(eventMessage(event))
         return true
     } catch (e: IOException) {
         auto.release(source)

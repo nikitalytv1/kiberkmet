@@ -26,24 +26,8 @@ class ApiClient(private val server: String) {
     fun refresh(refreshToken: String): Tokens =
         tokens(post("/api/users/refresh", JSONObject().put("refreshToken", refreshToken)))
 
-    fun send(accessToken: String, type: String, data: CapturedData<Float>) {
-        val body = JSONObject()
-            .put("type", type)
-            .put("value", data.value.toDouble())
-            .put("latitude", data.latitude)
-            .put("longitude", data.longitude)
-            .put("timestamp", data.timestampMillis)
-        post("/api/meritve", body, accessToken)
-    }
-
-    fun publish(accessToken: String, event: Event) {
-        val body = JSONObject()
-            .put("tema", event.topic.key)
-            .put("opis", event.description)
-            .put("latitude", event.latitude)
-            .put("longitude", event.longitude)
-            .put("timestamp", event.timestampMillis)
-        post("/api/dogodki", body, accessToken)
+    fun send(accessToken: String, message: Message) {
+        post(message.path, message.body, accessToken)
     }
 
     /** Uporabnikovi dogodki, najnovejši najprej. */
