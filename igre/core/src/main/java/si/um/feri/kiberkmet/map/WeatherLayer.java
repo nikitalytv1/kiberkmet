@@ -80,6 +80,8 @@ public class WeatherLayer implements Disposable {
 
     public Mode mode() { return mode; }
 
+    public void setMode(Mode mode) { this.mode = mode; }
+
     /** Nevarno vreme zemljišča ali null. Tipka V velja tudi tukaj. */
     public ParcelState warning(String key) {
         if (mode == Mode.RAIN) return ParcelState.RAIN;

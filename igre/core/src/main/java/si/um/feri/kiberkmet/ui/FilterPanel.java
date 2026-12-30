@@ -26,6 +26,7 @@ public final class FilterPanel implements Disposable {
     private final RegionLayer regions;
     private final Runnable changed;
     private boolean updating;
+    private String waitingCrop; // shranjen pridelek, ki ga izberemo, ko se parcele naložijo
 
     public FilterPanel(Stage stage, ParcelLayer parcels, FieldLayer fields, RegionLayer regions, Runnable changed) {
         this.parcels = parcels;
@@ -85,6 +86,7 @@ public final class FilterPanel implements Disposable {
             use.setSelectedIndex(0);
             region.setSelectedIndex(0);
             crop.setSelectedIndex(0);
+            waitingCrop = null;
             updating = false;
             apply();
         }));
@@ -94,7 +96,9 @@ public final class FilterPanel implements Disposable {
         stage.addActor(root);
         panel.addListener(new ChangeListener() {
             public void changed(ChangeEvent event, Actor actor) {
-                if (!updating && actor instanceof SelectBox) apply();
+                if (updating || !(actor instanceof SelectBox)) return;
+                if (actor == crop) waitingCrop = null; // uporabnik je izbral drugače
+                apply();
             }
         });
         reload();
@@ -119,17 +123,44 @@ public final class FilterPanel implements Disposable {
 
     public void reload() {
         updating = true;
-        String selected = crop.getSelected();
+        String selected = waitingCrop != null ? waitingCrop : crop.getSelected();
         TreeSet<String> names = new TreeSet<>();
         for (ParcelLayer.Parcel p : parcels.allParcels()) names.addAll(p.crops);
         com.badlogic.gdx.utils.Array<String> options = com.badlogic.gdx.utils.Array.with("Vsi pridelki", NONE);
         for (String name : names) options.add(name);
         crop.setItems(options);
-        if (options.contains(selected, false)) crop.setSelected(selected);
-        else crop.setSelectedIndex(0);
+        if (options.contains(selected, false)) {
+            crop.setSelected(selected);
+            waitingCrop = null;
+        } else {
+            crop.setSelectedIndex(0);
+            waitingCrop = selected; // npr. po neuspeli osvežitvi; velja spet, ko se parcele vrnejo
+        }
         updating = false;
         apply();
     }
+
+    /** Nastavi shranjene filtre; null ali neznana vrednost pomeni brez filtra. */
+    public void restore(String useName, String regionName, String cropName) {
+        updating = true;
+        use.setSelected(useName);
+        region.setSelected(regionName);
+        crop.setSelectedIndex(0);
+        updating = false;
+        waitingCrop = cropName;
+        reload();
+    }
+
+    private static String selected(SelectBox<String> box) {
+        return box.getSelectedIndex() > 0 ? box.getSelected() : null;
+    }
+
+    /** Izbrana vrednost filtra ali null, če filter ni vklopljen. */
+    public String selectedUse() { return selected(use); }
+
+    public String selectedRegion() { return selected(region); }
+
+    public String selectedCrop() { return waitingCrop != null ? waitingCrop : selected(crop); }
 
     private boolean matches(String type, Vector2 point, java.util.List<String> crops) {
         if (use.getSelectedIndex() != 0 && !type.equals(use.getSelected())) return false;
