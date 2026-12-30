@@ -1,5 +1,6 @@
 #include <iostream>
 #include "blockchain.h"
+#include "sequential_miner.h"
 
 static int failures = 0;
 
@@ -12,10 +13,8 @@ static void check(bool ok, const char* name) {
 static void addBlocks(Blockchain& chain, int count, int64_t step) {
     for (int i = 0; i < count; ++i) {
         const Block& prev = chain.last();
-        Block b(prev.index + 1, "podatek", prev.timestamp + step, prev.hash,
-                chain.nextDifficulty(), 0, "");
-        b.hash = b.calculateHash();
-        if (!chain.add(b)) ++failures;
+        if (!chain.add(mineSequential(prev.index + 1, "podatek", prev.timestamp + step, prev.hash,
+                                      chain.nextDifficulty()))) ++failures;
     }
 }
 
@@ -48,8 +47,48 @@ static void testDifficulty() {
     check(difficultyAfterInterval(0, 30) == 0, "difficulty never below 0");
 }
 
+static void testProofOfWork() {
+    Blockchain chain(2, 1700000000);
+    const Block& g = chain.last();
+
+    Block lazy(1, "podatek", 1700000010, g.hash, 2, 0, "");
+    do {
+        ++lazy.nonce;
+        lazy.hash = lazy.calculateHash();
+    } while (meetsDifficulty(lazy.hash, 2));
+    check(!chain.add(lazy), "reject block without proof of work");
+    check(!Blockchain::isValid({g, lazy}), "reject chain with block without proof of work");
+
+    const Block easy = mineSequential(1, "podatek", 1700000010, g.hash, 1);
+    check(!chain.add(easy), "reject block mined with wrong difficulty");
+}
+
+static void testStoredChain() {
+    Blockchain chain(1, 1700000000, 1);
+    addBlocks(chain, 25, 1000);
+    check(chain.nextDifficulty() == 1, "difficulty not below given minimum");
+
+    Blockchain restored(chain.blocks(), 1);
+    addBlocks(restored, 1, 10);
+    check(restored.size() == 27 && restored.isValid(), "continue stored chain");
+    check(Blockchain::firstInvalid(restored.blocks(), 1) == 27, "no invalid block in valid chain");
+
+    auto copy = chain.blocks();
+    copy[7].data = "spremenjen podatek";
+    check(Blockchain::firstInvalid(copy, 1) == 7, "find first invalid block");
+    bool rejected = false;
+    try {
+        Blockchain broken(copy, 1);
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    check(rejected, "reject invalid stored chain");
+}
+
 int main() {
     testDifficulty();
+    testProofOfWork();
+    testStoredChain();
 
     Blockchain chain(2, 1700000000);
 
@@ -65,8 +104,7 @@ int main() {
     check(g.hash.size() == 64, "genesis hash has 64 chars");
     check(g.hash == g.calculateHash(), "genesis hash matches recalculation");
 
-    Block next(1, "podatek", 1700000010, g.hash, 2, 0, "");
-    next.hash = next.calculateHash();
+    const Block next = mineSequential(1, "podatek", 1700000010, g.hash, 2);
     Block invalid = next;
     invalid.index = 2;
     invalid.hash = invalid.calculateHash();
@@ -93,8 +131,7 @@ int main() {
     copy[0].hash = copy[0].calculateHash();
     check(!Blockchain::isValid(copy), "reject wrong genesis previous hash");
 
-    Block third(2, "drugi podatek", 1700000020, next.hash, 2, 0, "");
-    third.hash = third.calculateHash();
+    const Block third = mineSequential(2, "drugi podatek", 1700000020, next.hash, 2);
     if (!chain.add(third)) return 1;
     check(chain.isValid(), "valid three-block chain");
 

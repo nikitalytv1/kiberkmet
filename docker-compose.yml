@@ -19,7 +19,10 @@ services:
           memory: 400M
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      additional_contexts:
+        pipr: ./pipr
     ports:
       - "5001:5000"
     depends_on:
@@ -36,7 +39,10 @@ services:
           memory: 256M
 
   migrate:
-    build: ./backend
+    build:
+      context: ./backend
+      additional_contexts:
+        pipr: ./pipr
     command: npx prisma migrate deploy
     depends_on:
       db:

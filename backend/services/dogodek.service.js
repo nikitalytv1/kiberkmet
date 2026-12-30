@@ -1,5 +1,6 @@
 import { prisma } from "../index.js";
 import { createError } from "../utils/errors.js";
+import { zapisiDogodke } from "./veriga.service.js";
 
 const TEME = ["toca", "pozeba", "susa", "poplava", "skodljivci", "drugo"];
 
@@ -19,7 +20,9 @@ export function preveriDogodek(userId, body) {
 }
 
 export async function createDogodek(userId, body) {
-  return prisma.dogodek.create({ data: preveriDogodek(userId, body) });
+  const dogodek = await prisma.dogodek.create({ data: preveriDogodek(userId, body) });
+  zapisiDogodke();
+  return dogodek;
 }
 
 export async function listDogodki(userId) {
@@ -27,5 +30,6 @@ export async function listDogodki(userId) {
     where: { userId },
     orderBy: { occurredAt: "desc" },
     take: 100,
+    include: { blok: { select: { index: true, hash: true } } },
   });
 }
