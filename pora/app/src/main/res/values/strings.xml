@@ -13,7 +13,6 @@
     <string name="map_title">Zemljevid</string>
     <string name="planned_map">Tukaj bo zemljevid s tvojimi njivami in zadnjimi podatki z njih.</string>
     <string name="photo_title">Fotografiraj</string>
-    <string name="planned_events">Tukaj boš objavil dogodke na njivi, na primer točo ali pozebo.</string>
     <string name="planned_simulation">Tukaj boš simuliral podatke, ki jih telefon ne zna izmeriti, na primer temperaturo in vlago tal.</string>
 
     <string name="battery_title">Baterija</string>
@@ -64,4 +63,24 @@
     <string name="photo_no_location">Fotografija je shranjena, lokacija ni na voljo.</string>
     <string name="photo_info">%1$s\n%2$.5f°, %3$.5f°</string>
     <string name="photo_no_camera">Na napravi ni aplikacije za kamero.</string>
+
+    <string name="events_title">Dogodki na njivi</string>
+    <string name="topic_hail">Toča</string>
+    <string name="topic_frost">Pozeba</string>
+    <string name="topic_drought">Suša</string>
+    <string name="topic_flood">Poplava</string>
+    <string name="topic_pests">Škodljivci</string>
+    <string name="topic_other">Drugo</string>
+    <string name="filter_all">Vse teme</string>
+    <string name="event_description">Opis (neobvezno)</string>
+    <string name="event_time">Čas: %s</string>
+    <string name="event_now">zdaj</string>
+    <string name="event_publish">Objavi na trenutni lokaciji</string>
+    <string name="event_locating">Objavljam …</string>
+    <string name="event_published">Dogodek je objavljen.</string>
+    <string name="event_failed">Ni povezave s strežnikom. Poskusi znova.</string>
+    <string name="event_logged_out">Najprej se prijavi na zavihku Senzorji.</string>
+    <string name="event_permission">Za objavo dovoli dostop do lokacije.</string>
+    <string name="event_location">%1$.5f°, %2$.5f°</string>
+    <string name="events_empty">Ni še objavljenih dogodkov.</string>
 </resources>

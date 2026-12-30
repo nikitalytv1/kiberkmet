@@ -26,31 +26,39 @@ class ServerSession(context: Context) {
         save(tokens)
     }
 
-    /** Pošlje meritev in vrne besedilo z izidom. */
-    suspend fun send(source: DataSource, data: CapturedData<Float>): Int = withContext(Dispatchers.IO) {
-        val access = preferences.getString("access", null) ?: return@withContext R.string.upload_logged_out
+    /**
+     * Izvede klic s prijavo in ob poteklem žetonu poskusi še enkrat z novim.
+     * Če uporabnik ni prijavljen, vrže [ApiException] s kodo 401.
+     */
+    suspend fun <T> authorized(call: (ApiClient, String) -> T): T = withContext(Dispatchers.IO) {
+        val access = preferences.getString("access", null) ?: throw ApiException(401)
         val api = ApiClient(server)
-        val type = source.name.lowercase()
         try {
-            try {
-                api.send(access, type, data)
-            } catch (e: ApiException) {
-                if (e.code != 401) throw e
-                // Dostopni žeton velja le 15 minut: pridobimo novega in poskusimo še enkrat
-                val tokens = api.refresh(preferences.getString("refresh", "")!!)
-                save(tokens)
-                api.send(tokens.access, type, data)
-            }
-            R.string.upload_ok
+            call(api, access)
         } catch (e: ApiException) {
-            if (e.code != 401) return@withContext R.string.upload_failed
-            preferences.edit { remove("access").remove("refresh") }
-            R.string.upload_logged_out
-        } catch (e: IOException) {
-            R.string.upload_failed
-        } catch (e: JSONException) {
-            R.string.upload_failed
+            if (e.code != 401) throw e
+            // Dostopni žeton velja le 15 minut
+            val tokens = try {
+                api.refresh(preferences.getString("refresh", "")!!)
+            } catch (refused: ApiException) {
+                if (refused.code == 401) preferences.edit { remove("access").remove("refresh") }
+                throw refused
+            }
+            save(tokens)
+            call(api, tokens.access)
         }
+    }
+
+    /** Pošlje meritev in vrne besedilo z izidom. */
+    suspend fun send(source: DataSource, data: CapturedData<Float>): Int = try {
+        authorized { api, token -> api.send(token, source.name.lowercase(), data) }
+        R.string.upload_ok
+    } catch (e: ApiException) {
+        if (e.code == 401) R.string.upload_logged_out else R.string.upload_failed
+    } catch (e: IOException) {
+        R.string.upload_failed
+    } catch (e: JSONException) {
+        R.string.upload_failed
     }
 
     private fun save(tokens: Tokens) = preferences.edit {
