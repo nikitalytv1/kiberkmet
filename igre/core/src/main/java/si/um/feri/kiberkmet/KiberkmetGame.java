@@ -17,6 +17,7 @@ import si.um.feri.kiberkmet.tractor.field.FieldStore;
 import si.um.feri.kiberkmet.tractor.Tractor;
 import si.um.feri.kiberkmet.tractor.TractorTrail;
 import si.um.feri.kiberkmet.map.MapCameraController;
+import si.um.feri.kiberkmet.map.MapSettings;
 import si.um.feri.kiberkmet.map.ParcelLayer;
 import si.um.feri.kiberkmet.map.TileManager;
 import si.um.feri.kiberkmet.map.WeatherLayer;
@@ -46,6 +47,8 @@ public class KiberkmetGame extends ApplicationAdapter {
     private static final Geolocation SLO_NW = new Geolocation(46.88, 13.37);
     private static final Geolocation SLO_SE = new Geolocation(45.42, 16.61);
 
+    private static final float SAVE_SETTINGS_S = 2f;
+
     private OrthographicCamera camera;
     private TileManager tileManager;
     private MapCameraController cameraController;
@@ -68,6 +71,8 @@ public class KiberkmetGame extends ApplicationAdapter {
     private ZoomXY beginTile;      // izhodišče koordinat (za pretvorbo v širino/dolžino ob shranjevanju)
     private int lastTeleport = -1; // za Tab: naslednja zemlja
     private ConfirmPopup confirmPopup; // potrditev odstranitve zemlje
+    private MapSettings settings;
+    private float sinceSettingsSave;
 
     @Override
     public void create() {
@@ -125,6 +130,7 @@ public class KiberkmetGame extends ApplicationAdapter {
                 cameraController.animateShowAll();
             });
         weather = new WeatherLayer(bt);
+        restoreSettings();
         backendData = new BackendData();
         backendData.setOnParcelsChanged(data -> {
             parcelInfo.close();
@@ -134,6 +140,49 @@ public class KiberkmetGame extends ApplicationAdapter {
         backendData.loadFromEnvironment();
     }
 
+    /** Pogled, filtri, vreme in traktor iz prejšnjega zagona. */
+    private void restoreSettings() {
+        settings = MapSettings.load();
+        if (settings.hasView()) {
+            Vector2 p = MapRasterTiles.getPixelPosition(settings.lat, settings.lng, beginTile.x, beginTile.y);
+            cameraController.setView(p.x, p.y, (float) settings.zoom);
+        }
+        filters.restore(settings.use, settings.region, settings.crop);
+        weather.setMode(settings.weather);
+        if (settings.hasTractor()) {
+            Vector2 p = MapRasterTiles.getPixelPosition(settings.tractorLat, settings.tractorLng, beginTile.x, beginTile.y);
+            Region region = regionLayer.regionAt(p.x, p.y);
+            if (region != null) { // zunaj Slovenije traktor ne bi mogel voziti
+                spawnTractor(region, p);
+                tractor.setHeading((float) settings.tractorHeading);
+                cameraController.jumpToTarget(); // takoj na traktor, brez poleta čez Slovenijo
+            }
+        }
+    }
+
+    private void saveSettings() {
+        settings.tractorLat = settings.tractorLng = Double.NaN;
+        if (tractor != null) {
+            Vector2 p = tractor.getPosition();
+            Geolocation place = MapRasterTiles.getGeolocation(p.x, p.y, beginTile.x, beginTile.y);
+            settings.tractorLat = place.lat;
+            settings.tractorLng = place.lng;
+            settings.tractorHeading = tractor.getHeading() % 360;
+        }
+        // med vožnjo pogled določa traktor, zato ohranimo zadnjega pred njo
+        if (!cameraController.isFollowing()) {
+            Geolocation center = MapRasterTiles.getGeolocation(camera.position.x, camera.position.y, beginTile.x, beginTile.y);
+            settings.lat = center.lat;
+            settings.lng = center.lng;
+            settings.zoom = camera.zoom;
+        }
+        settings.use = filters.selectedUse();
+        settings.region = filters.selectedRegion();
+        settings.crop = filters.selectedCrop();
+        settings.weather = weather.mode();
+        settings.save();
+    }
+
     /** Klik izbere regijo, dvoklik v regiji postavi traktor in nanj zaklene kamero. */
     private void onMapTap(float x, float y, int count) {
         filters.close();
@@ -141,7 +190,7 @@ public class KiberkmetGame extends ApplicationAdapter {
         parcelInfo.close();
         Region region = regionLayer.regionAt(x, y);
         if (count >= 2) {
-            if (region != null) spawnTractor(region);
+            if (region != null) spawnTractor(region, Tractor.randomPointIn(region));
             return;
         }
         Field field = fieldLayer.fieldOrLabelAt(x, y, camera.zoom);
@@ -175,10 +224,9 @@ public class KiberkmetGame extends ApplicationAdapter {
         trail = null;
     }
 
-    private void spawnTractor(Region region) {
+    private void spawnTractor(Region region, Vector2 spawn) {
         removeTractor(); // naenkrat je na zemljevidu en traktor
         fieldLayer.cancelDrawing(); // nedokončana zemlja prejšnjega traktorja se zavrže
-        Vector2 spawn = Tractor.randomPointIn(region);
         // Slovenija = unija vseh 12 regij, zato traktor ne more zapeljati čez državno mejo
         tractor = new Tractor(region, (x, y) -> regionLayer.regionAt(x, y) != null, spawn.x, spawn.y);
         trail = new TractorTrail();
@@ -266,6 +314,13 @@ public class KiberkmetGame extends ApplicationAdapter {
         parcelInfo.render();
         nameInput.render();
         confirmPopup.render();
+
+        // sproti in ne le ob izhodu, da nastavitve preživijo tudi nasilno zaprtje
+        sinceSettingsSave += Gdx.graphics.getDeltaTime();
+        if (sinceSettingsSave >= SAVE_SETTINGS_S) {
+            sinceSettingsSave = 0;
+            saveSettings();
+        }
     }
 
     /** Številka 1-9 na tipkovnici (zgornja vrsta ali številčnica) -> indeks 0-8, sicer -1. */
@@ -414,6 +469,7 @@ public class KiberkmetGame extends ApplicationAdapter {
 
     @Override
     public void dispose() {
+        if (settings != null) saveSettings();
         if (tileManager != null) tileManager.dispose();
         removeTractor();
         if (fieldLayer != null) fieldLayer.dispose();

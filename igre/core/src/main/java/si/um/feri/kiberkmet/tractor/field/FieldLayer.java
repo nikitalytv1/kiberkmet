@@ -26,7 +26,7 @@ import java.util.List;
  * V načinu risanja igralec s traktorjem obvozi zemljo in na vsakem oglišču postavi točko.
  * Ko je točk vsaj {@link #MIN_POINTS}, jih lahko zaključi v zemljo (poligon).
  * Stranice zemlje se ne smejo sekati, zato se točka ali zaključek, ki bi povzročil
- * križanje, zavrne.
+ * križanje, zavrne. Zavrne se tudi vse, zaradi česar bi se zemlja prekrivala z že narisano.
  */
 public class FieldLayer implements Disposable {
 
@@ -101,7 +101,7 @@ public class FieldLayer implements Disposable {
 
     /**
      * Doda oglišče (piksli zemljevida). Točka tik ob prejšnji se ne doda, prav tako ne
-     * točka, pri kateri bi nova stranica sekala že narisane.
+     * točka, pri kateri bi nova stranica sekala že narisane ali segla na drugo zemljo.
      */
     public void addPoint(float x, float y, float cameraZoom) {
         if (!drawing) return;
@@ -111,8 +111,9 @@ public class FieldLayer implements Disposable {
             float minGap = MIN_POINT_GAP * cameraZoom;
             if (dx * dx + dy * dy < minGap * minGap) return;
         }
-        if (!canAddPoint(x, y)) {
-            showMessage("Točke ni mogoče postaviti: črte bi se sekale");
+        String problem = pointProblem(x, y);
+        if (problem != null) {
+            showMessage("Točke ni mogoče postaviti: " + problem);
             return;
         }
         draft.add(x, y);
@@ -121,12 +122,17 @@ public class FieldLayer implements Disposable {
     /**
      * Zaključi zemljo in vrne novo zemljo (s privzetim imenom "Zemlja N").
      * Vrne null, če je točk premalo ali bi zaključna stranica (zadnja -> prva točka)
-     * sekala druge; risanje se takrat nadaljuje.
+     * sekala druge ali bi se zemlja prekrivala z drugo; risanje se takrat nadaljuje.
      */
     public Field finishDrawing() {
         if (!drawing || draftPointCount() < MIN_POINTS) return null;
         if (!canClose()) {
             showMessage("Zemlje ni mogoče zaključiti: zadnja črta bi sekala ostale");
+            return null;
+        }
+        Field other = overlapOnClose();
+        if (other != null) {
+            showMessage("Zemlje ni mogoče zaključiti: prekrivala bi »" + other.name + "«");
             return null;
         }
         Field field = addField("Zemlja " + (fields.size() + 1), draft.toArray());
@@ -166,16 +172,42 @@ public class FieldLayer implements Disposable {
         return field;
     }
 
-    /** Ali bi stranica od zadnje točke do (x, y) sekala katero od že narisanih stranic. */
-    private boolean canAddPoint(float x, float y) {
+    /** Zakaj točke (x, y) ni mogoče dodati, ali null, če jo je mogoče. */
+    private String pointProblem(float x, float y) {
         int n = draftPointCount();
-        if (n < 2) return true;
-        float lx = draft.get(n * 2 - 2), ly = draft.get(n * 2 - 1);
+        // pri prvi točki stranice še ni, zato preverimo samo točko
+        float lx = n > 0 ? draft.get(n * 2 - 2) : x, ly = n > 0 ? draft.get(n * 2 - 1) : y;
         // zadnja stranica (n-2 -> n-1) se z novo stika v skupni točki, zato je ne preverjamo
         for (int i = 0; i < n - 2; i++) {
-            if (segmentsCross(lx, ly, x, y, i)) return false;
+            if (segmentsCross(lx, ly, x, y, i)) return "črte bi se sekale";
         }
-        return true;
+        Field other = fieldTouching(lx, ly, x, y);
+        return other == null ? null : "tam je že »" + other.name + "«";
+    }
+
+    /** Zemlja, na katero sega daljica (ax, ay)-(bx, by), ali null. Upošteva tudi s filtrom skrite. */
+    private Field fieldTouching(float ax, float ay, float bx, float by) {
+        for (Field f : fields) {
+            if (f.contains(bx, by)) return f;
+            float[] v = f.vertices;
+            for (int i = 0; i < v.length; i += 2) {
+                int j = (i + 2) % v.length;
+                if (Intersector.intersectSegments(ax, ay, bx, by, v[i], v[i + 1], v[j], v[j + 1], null)) return f;
+            }
+        }
+        return null;
+    }
+
+    /** Zemlja, ki bi jo osnutek po zaključku prekrival, ali null. */
+    private Field overlapOnClose() {
+        int n = draft.size;
+        Field crossed = fieldTouching(draft.get(n - 2), draft.get(n - 1), draft.get(0), draft.get(1));
+        if (crossed != null) return crossed;
+        // stranice se ne sekajo, lahko pa osnutek drugo zemljo v celoti obkroži
+        for (Field f : fields) {
+            if (Intersector.isPointInPolygon(draft.items, 0, n, f.vertices[0], f.vertices[1])) return f;
+        }
+        return null;
     }
 
     /** Ali se zemlja lahko zapre z zaključno stranico zadnja -> prva točka. */
@@ -250,7 +282,7 @@ public class FieldLayer implements Disposable {
             }
             // predogled: zadnja točka -> traktor; rdeče, če bi se tam točka zavrnila
             if (tractor != null) {
-                shapes.setColor(canAddPoint(tractor.x, tractor.y) ? DRAFT_LINE : DRAFT_INVALID);
+                shapes.setColor(pointProblem(tractor.x, tractor.y) == null ? DRAFT_LINE : DRAFT_INVALID);
                 shapes.rectLine(draft.get(n - 2), draft.get(n - 1), tractor.x, tractor.y, lineWidth);
                 // in kako bi se zemlja zaprla (traktor -> prva točka)
                 if (n >= 4) {

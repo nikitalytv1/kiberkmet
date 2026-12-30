@@ -256,6 +256,14 @@ public class MapCameraController extends GestureDetector.GestureAdapter {
         camera.update();
     }
 
+    /** Kamero takoj postavi na shranjen pogled; izven dovoljenega območja ga omeji. */
+    public void setView(float x, float y, float zoom) {
+        camera.position.set(x, y, 0);
+        camera.zoom = zoom;
+        clamp();
+        camera.update();
+    }
+
     /** Približa parcelo z nekaj prostora okoli njenih mej. */
     public void showArea(Rectangle area) {
         focus(area, 0);

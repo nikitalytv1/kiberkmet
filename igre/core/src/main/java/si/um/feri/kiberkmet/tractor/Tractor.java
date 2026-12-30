@@ -101,6 +101,10 @@ public class Tractor implements Disposable {
         return headingDeg;
     }
 
+    public void setHeading(float degrees) {
+        headingDeg = degrees;
+    }
+
     public SpeedMode getSpeedMode() {
         return speedMode;
     }
