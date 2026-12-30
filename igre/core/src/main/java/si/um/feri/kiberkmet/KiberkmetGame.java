@@ -159,7 +159,7 @@ public class KiberkmetGame extends ApplicationAdapter {
                 parcelInfo.show(field.name, field.hectares(location.lat), "Njiva", owner, point, location, null, Collections.emptyList());
             } else {
                 parcelInfo.show(parcel.data.optString("name", "Parcela"), parcel.data.optDouble("areaHectares"),
-                    parcel.data.optString("typeOfUse", "Ostalo"), owner, point, location, parcel.data.optJSONObject("analysis"), parcel.crops);
+                    parcel.data.optString("typeOfUse", "Ostalo"), owner, point, location, parcel.data.optJSONObject("analysis"), parcel.rated);
             }
             return;
         }
@@ -251,12 +251,13 @@ public class KiberkmetGame extends ApplicationAdapter {
         if (parcelInfo.visible()) parcelLayer.renderSelection(camera, selection);
         weather.begin();
         for (ParcelLayer.Parcel p : parcelLayer.visibleParcels()) {
-            weather.add(p.data.optString("id", p.point.toString()), p.point, p.area(), camera);
+            weather.add(p.key, p.point, p.area(), camera);
         }
         for (Field f : fieldLayer.visibleFields()) {
             weather.add(f.center().toString(), f.center(), f.bounds(), camera);
         }
         weather.render();
+        parcelLayer.renderStates(camera, weather::warning);
         parcelInfo.renderMarker(camera);
         fieldLayer.renderLabels(camera);
         attribution.render();

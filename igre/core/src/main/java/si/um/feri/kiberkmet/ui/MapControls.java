@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Disposable;
 import si.um.feri.kiberkmet.map.ParcelLayer;
+import si.um.feri.kiberkmet.map.ParcelState;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -60,6 +61,13 @@ public final class MapControls implements Disposable {
                 Image dot = new Image(Theme.round(ParcelLayer.colorFor(type), 6));
                 legend.add(dot).size(12).padRight(8);
                 legend.add(new Label(type, new Label.LabelStyle(font, Theme.TEXT))).left().row();
+            }
+            legend.add(new Label("STANJE (rob in ikona)", new Label.LabelStyle(font, Theme.ACCENT)))
+                .colspan(2).left().padTop(8).row();
+            for (ParcelState state : ParcelState.values()) {
+                if (state == ParcelState.UNKNOWN) continue;
+                legend.add(new Image(Theme.round(state.color, 6))).size(12).padRight(8);
+                legend.add(new Label(state.label, new Label.LabelStyle(font, Theme.TEXT))).left().row();
             }
             legend.pack();
         }

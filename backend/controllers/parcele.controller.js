@@ -1,4 +1,5 @@
 import * as parcelaService from "../services/parcela.service.js";
+import { priporocila } from "../utils/priporocila.js";
 
 export const LAND_USE_TYPES = parcelaService.LAND_USE_TYPES;
 
@@ -9,7 +10,7 @@ export function getTypes(_req, res) {
 export async function getParcele(req, res) {
   try {
     const parcele = await parcelaService.listParcele(req.user.userId);
-    return res.json(parcele);
+    return res.json(parcele.map((p) => ({ ...p, ...priporocila(p) })));
   } catch (err) {
     console.error(err);
     return res.status(err.status ?? 500).json({ error: err.message });
@@ -19,7 +20,7 @@ export async function getParcele(req, res) {
 export async function getParcelaById(req, res) {
   try {
     const parcela = await parcelaService.getParcelaById(req.params.id, req.user.userId);
-    return res.json(parcela);
+    return res.json({ ...parcela, ...priporocila(parcela) });
   } catch (err) {
     console.error(err);
     return res.status(err.status ?? 500).json({ error: err.message });
