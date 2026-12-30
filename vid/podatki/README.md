@@ -1,6 +1,6 @@
 # Javne zbirke slik
 
-Za prepoznavo rastline in oceno njene kakovosti uporabljamo tri javne zbirke, omejene na koruzo, krompir in vinsko trto. Slike niso v Gitu: vsak jih prenese s skripto `prenesi_zbirke.py`.
+Za prepoznavo rastline in oceno njene kakovosti uporabljamo tri javne zbirke, omejene na koruzo, krompir in vinsko trto. Za zunanji preizkus dodamo še [slike s terena](#slike-s-terena) iz treh drugih zbirk. Slike niso v Gitu: vsak jih prenese s skripto `prenesi_zbirke.py`.
 
 ## Izbrane zbirke
 
@@ -16,6 +16,23 @@ Za prepoznavo rastline in oceno njene kakovosti uporabljamo tri javne zbirke, om
 Zakaj te: PlantVillage ima veliko enotnih slik vseh treh rastlin, PlantDoc slike iz narave z drugačnim ozadjem, CD&S pa je edina najdena javna zbirka z oceno resnosti okužbe.
 
 Licenca: PlantDoc je CC BY 4.0. PlantVillage je odprto dostopna zbirka brez licence v repozitoriju, CD&S na OSF nima navedene licence; obe uporabljamo samo za študijske namene in navajamo vir.
+
+### Slike s terena
+
+Zunanja testna množica `test_teren`: 300 slik iz zbirk, ki jih pri učenju **ne** uporabljamo. Pove, ali model deluje tudi na slikah drugih avtorjev, naprav in krajev.
+
+| Rastlina | Zbirka | Zdravih | Bolnih |
+| --- | --- | --- | --- |
+| Koruza | [Maize Imagery Dataset – Tanzania](https://data.mendeley.com/datasets/fkw49mz3xs) | 50 | virusna nekroza (MLN) 25, virusna črtavost (MSV) 25 |
+| Krompir | [Potato Leaf Disease Dataset in Uncontrolled Environment](https://data.mendeley.com/datasets/ptz377bwb8) (Indonezija) | 50 | bakterijska 9, glivična 9, ogorčice 8, škodljivci 8, krompirjeva plesen 8, virusna 8 |
+| Vinska trta | [ESCA-dataset](https://data.mendeley.com/datasets/89cnxc58kj) (Italija) | 50 | esca 50 |
+
+Vse tri so CC BY 4.0, zato v poročilu navedemo avtorje. Izbor slik je naključen, a vsakič enak. Iz arhivov za koruzo (7,5 GB) skripta prebere samo izbrane slike.
+
+- **To niso lastni posnetki.** V poročilu jih imenujemo zunanja testna množica; lastne fotografije ostanejo ločene v `test_lastni`.
+- Bolni listi nimajo stopnje *blaga* ali *huda*, zato merimo prepoznavo rastline in ločevanje zdravih listov od bolnih.
+- Večine teh bolezni ni v učni množici. Naziva bolezni na njih ne ocenjujemo.
+- Zdrava trta večinoma kaže celo krošnjo, ne enega lista, nekaj listov pa je jesensko rumenih. Pri krompirju so nekateri posnetki med seboj zelo podobni.
 
 ### Razredi
 
@@ -34,7 +51,8 @@ Potrebna sta Python 3.8+ in git. Iz mape `vid/podatki`:
 ```
 python prenesi_zbirke.py                  # PlantVillage + PlantDoc, ~420 MB
 python prenesi_zbirke.py cds-resnost      # CD&S z oceno resnosti, ~2,4 GB
-python prenesi_zbirke.py vse              # vse štiri, ~6,4 GB
+python prenesi_zbirke.py teren            # 300 slik s terena, ~155 MB
+python prenesi_zbirke.py vse              # vse, ~6,7 GB
 ```
 
 PlantVillage se prenese z delnim klonom (samo potrebne mape, brez zgodovine), CD&S kot zip z OSF. PlantDoc se prenaša sliko za sliko, ker ima 25 imen z znaki, ki jih Windows ne dovoli (npr. `slika.jpeg?itok=x.jpg`); ti znaki se zamenjajo z `_`, predolga ali podvojena imena pa dobijo kratek hash. Že prenesena zbirka se preskoči.
@@ -45,7 +63,7 @@ PlantVillage se prenese z delnim klonom (samo potrebne mape, brez zgodovine), CD
 python pripravi_mnozice.py
 ```
 
-Potrebuje vse štiri zbirke in `poskodbe.csv` (je v Gitu, glej [Stopnja kakovosti](#stopnja-kakovosti)). Zapiše `mnozice.csv`, ki za vsako sliko pove množico, rastlino, bolezen in kakovost. Slik ne premika. Razdelitev je ob istih slikah vedno enaka.
+Potrebuje vse štiri zbirke, slike s terena in `poskodbe.csv` (je v Gitu, glej [Stopnja kakovosti](#stopnja-kakovosti)). Zapiše `mnozice.csv`, ki za vsako sliko pove množico, rastlino, bolezen in kakovost. Slik ne premika. Razdelitev je ob istih slikah vedno enaka.
 
 | Množica | Slik | Vsebina | Namen |
 | --- | --- | --- | --- |
@@ -53,6 +71,7 @@ Potrebuje vse štiri zbirke in `poskodbe.csv` (je v Gitu, glej [Stopnja kakovost
 | `validacijska` | 1.810 | PlantVillage + CD&S, 15 % | izbira nastavitev in najboljše epohe |
 | `testna` | 1.787 | PlantVillage + CD&S, 15 % | končna meritev |
 | `test_plantdoc` | 715 | ves PlantDoc | meritev na slikah iz narave |
+| `test_teren` | 300 | koruza, krompir in trta, po 50 zdravih in 50 bolnih | zunanji preizkus |
 | `test_lastni` | – | lastne fotografije v `slike/lastne/<rastlina>/<kakovost>/` | končni preizkus |
 
 Kako preprečimo, da bi bila ista rastlina v učni in testni množici:
@@ -89,7 +108,7 @@ Omejitve:
 - Oznake PlantVillage so **samodejne in približne**, ne ocena strokovnjaka. Na oko je bil pregledan le vzorec 80 slik, zato naj skupina preveri še svojega. Blizu meje (8–12 %, 1.281 slik) so nezanesljive, pri koruzi včasih štejejo svetlo srednjo žilo. V poročilu to navedemo.
 - Meji pri CD&S in PlantVillage sta določeni različno, zato *blaga* v obeh zbirkah ne pomeni povsem istega.
 - Brez oznake so CD&S `original` in bolni listi PlantDoc. Za meritev kakovosti v naravi je treba bolne liste PlantDoc (646 slik) označiti ročno.
-- Zdrave koruze s polja ni, zato se model lahko delno zanaša na ozadje. Rezultat preverimo na lastnih fotografijah.
+- V učni množici ni zdrave koruze s polja, zato se model lahko delno zanaša na ozadje. Rezultat preverimo na `test_teren` in lastnih fotografijah.
 ## Struktura po prenosu
 
 ```
@@ -99,4 +118,5 @@ slike/
   plantdoc/test/<razred>/*.jpg
   cds/resnost/...
   cds/original/...
+  teren/<rastlina>/<razred>/*.jpg
 ```

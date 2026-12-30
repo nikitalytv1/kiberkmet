@@ -35,6 +35,7 @@ Metoda: predučena konvolucijska mreža (npr. MobileNetV3 ali EfficientNet-B0), 
 | PlantVillage | ~54.000 slik listov, 38 razredov, 14 rastlin; koruza: zdrava, rja, listna pegavost, siva pegavost | prepoznava rastline in bolezni |
 | CD&S (Corn Disease and Severity) | 4.455 slik koruznih listov s polja (2.112 izvirnih), 3 bolezni; 1.077 slik ene bolezni z oceno resnosti 1–5 | učenje ocene kakovosti pri koruzi |
 | PlantDoc | ~2.600 slik iz narave, 27 razredov | test v realnih pogojih |
+| Slike s terena (3 zbirke, Mendeley Data) | 300 slik koruze, krompirja in trte, polovica zdravih | zunanji preizkus na slikah drugih avtorjev |
 | Lastni posnetki | ~100 fotografij koruze, krompirja in trte s polj in vrtov | končni praktični preizkus |
 
 Rastline so izbrane tako, da se ujemajo s pridelki, ki jih Kiberkmet že priporoča (podatki SURS). Zbirka CD&S je prosto dostopna na OSF (osf.io/s6ru5); oceno resnosti ima samo za eno bolezen, zato bomo ostale stopnje kakovosti označili sami.
@@ -63,3 +64,6 @@ Za vsak razred pripravimo še natančnost, priklic in matriko zmede. Pri kakovos
 
 - [CD&S Dataset (arXiv:2110.12084)](https://arxiv.org/abs/2110.12084v1)
 - [CD&S na OSF](https://osf.io/s6ru5)
+- [Maize Imagery Dataset – Tanzania](https://data.mendeley.com/datasets/fkw49mz3xs) (CC BY 4.0)
+- [Potato Leaf Disease Dataset in Uncontrolled Environment](https://data.mendeley.com/datasets/ptz377bwb8) (CC BY 4.0)
+- [ESCA-dataset](https://data.mendeley.com/datasets/89cnxc58kj) (CC BY 4.0)
