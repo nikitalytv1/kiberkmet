@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "./index.js";
 import { preveriMeritev } from "./services/meritev.service.js";
 import { preveriDogodek } from "./services/dogodek.service.js";
+import { zapisiDogodke } from "./services/veriga.service.js";
 import { createError } from "./utils/errors.js";
 
 // Zadnji del teme je vrsta meritve oziroma tema dogodka, npr. kiberkmet/meritve/light.
@@ -42,6 +43,7 @@ function preberi(tema, vsebina) {
 async function shrani({ model, data }) {
   const obstaja = await prisma[model].findFirst({ where: data, select: { id: true } });
   if (!obstaja) await prisma[model].create({ data });
+  if (model === "dogodek") zapisiDogodke();
 }
 
 async function bazaDela() {

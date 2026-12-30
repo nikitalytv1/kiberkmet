@@ -102,4 +102,20 @@ model Dogodek {
 
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blok       Blok?
+}
+
+/// Veriga blokov z dogodki; bloke izračuna in preveri program pipr/src/rudar.cpp.
+model Blok {
+  index      Int     @id
+  data       String
+  timestamp  BigInt // sekunde od 1. 1. 1970
+  prevHash   String  @db.VarChar(64)
+  difficulty Int
+  nonce      BigInt
+  hash       String  @db.VarChar(64)
+
+  // Blok ostane tudi po izbrisu dogodka, sicer bi se veriga pretrgala.
+  dogodekId String?  @unique
+  dogodek   Dogodek? @relation(fields: [dogodekId], references: [id], onDelete: SetNull)
 }

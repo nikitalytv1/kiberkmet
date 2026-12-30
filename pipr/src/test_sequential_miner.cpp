@@ -1,5 +1,6 @@
 #include <iostream>
 #include "blockchain.h"
+#include "parallel_miner.h"
 #include "sequential_miner.h"
 
 static int failures = 0;

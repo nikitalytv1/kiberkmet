@@ -13,6 +13,8 @@ import { initWebSocketServer } from "./websocket.js";
 import { initMqtt } from "./mqtt.js";
 import meritveRoutes from "./routes/meritve.routes.js";
 import dogodkiRoutes from "./routes/dogodki.routes.js";
+import verigaRoutes from "./routes/veriga.routes.js";
+import { zapisiDogodke } from "./services/veriga.service.js";
 
 BigInt.prototype.toJSON = function() {
   return this.toString();
@@ -43,9 +45,11 @@ app.use("/api/statistics", statisticsRoutes);
 app.use("/api/regions", regionRoutes);
 app.use("/api/meritve", meritveRoutes);
 app.use("/api/dogodki", dogodkiRoutes);
+app.use("/api/veriga", verigaRoutes);
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   initMqtt();
+  zapisiDogodke();
 });

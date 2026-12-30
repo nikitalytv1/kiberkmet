@@ -8,13 +8,6 @@
 #include "block.h"
 #include "thread_count.h"
 
-// Ali se hash začne z vsaj difficulty ničlami.
-inline bool meetsDifficulty(const std::string& hash, int difficulty) {
-    if (difficulty <= 0) return true;
-    const size_t zeros = static_cast<size_t>(difficulty);
-    return hash.size() >= zeros && hash.find_first_not_of('0') >= zeros;
-}
-
 // Večnitno iskanje žetona (Proof-of-Work).
 // Pri N nitih nit t preverja nonce t, t + N, t + 2N, ... Območja se ne prekrivajo in skupaj
 // pokrijejo vse vrednosti, niti pa si ne delijo števca. Prva nit, ki najde rešitev, ustavi ostale.

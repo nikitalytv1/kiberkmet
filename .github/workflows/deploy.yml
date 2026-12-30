@@ -21,6 +21,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ./backend
+          build-contexts: pipr=./pipr
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/kiberkmet:backend-latest
 

@@ -3,7 +3,6 @@
 #include <string>
 
 #include "block.h"
-#include "parallel_miner.h"  // meetsDifficulty
 
 // Proof-of-Work brez niti.
 inline Block mineSequential(uint64_t index, const std::string& data, int64_t timestamp,
