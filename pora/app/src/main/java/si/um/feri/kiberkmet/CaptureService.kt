@@ -22,6 +22,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.concurrent.thread
 
 /**
  * Ponavljajoči zajem vklopljenih virov, vsakega s svojim intervalom. Teče tudi pri ugasnjenem
@@ -45,6 +46,7 @@ class CaptureService : Service() {
         wakeLock = getSystemService(PowerManager::class.java)
             ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kiberkmet:capture")
             ?.also { it.acquire() }
+        MqttPublisher.shared.keepOpen = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -100,6 +102,9 @@ class CaptureService : Service() {
     override fun onDestroy() {
         scope.cancel()
         wakeLock?.release()
+        MqttPublisher.shared.keepOpen = false
+        // Zapiranje čaka na omrežje, zato ne sme teči na glavni niti
+        thread { MqttPublisher.shared.closeIfUnused() }
         super.onDestroy()
     }
 

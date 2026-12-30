@@ -125,7 +125,10 @@ class EventsFragment : Fragment() {
                     location.latitude, location.longitude
                 )
                 request {
-                    ServerSession(context).authorized { api, token -> api.publish(token, event) }
+                    ServerSession(context).send(eventMessage(event))
+                    // Prek MQTT ga zaledje shrani malo kasneje, zato ga dodamo sami
+                    events = (events + event).sortedByDescending { it.timestampMillis }
+                    showEvents()
                     views.description.text.clear()
                     chosenTime = null
                     showTime()
@@ -133,7 +136,6 @@ class EventsFragment : Fragment() {
             }
             views.publish.isEnabled = true
             views.status.setText(message)
-            if (message == R.string.event_published) load()
         }
     }
 
