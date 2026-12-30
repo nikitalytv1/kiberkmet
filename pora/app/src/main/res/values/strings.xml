@@ -83,4 +83,9 @@
     <string name="event_permission">Za objavo dovoli dostop do lokacije.</string>
     <string name="event_location">%1$.5f°, %2$.5f°</string>
     <string name="events_empty">Ni še objavljenih dogodkov.</string>
+
+    <string name="auto_publish">Samodejna objava ob ekstremnem dogodku</string>
+    <string name="auto_light">Samodejno: zelo močna svetloba (%.0f lx).</string>
+    <string name="auto_vibration">Samodejno: močno tresenje (%.1f m/s²).</string>
+    <string name="auto_published">Zaznan ekstremni dogodek, objavljen je.</string>
 </resources>

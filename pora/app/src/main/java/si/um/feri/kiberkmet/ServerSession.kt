@@ -70,5 +70,7 @@ class ServerSession(context: Context) {
 /** Rezultat zajema prikaže na zaslonu in uspešno meritev pošlje na strežnik. */
 suspend fun Context.publishAndSend(source: DataSource, result: CaptureResult) {
     CaptureStore.publish(source, result)
-    if (result is CaptureResult.Success) UploadStatus.latest.value = ServerSession(this).send(source, result.data)
+    if (result !is CaptureResult.Success) return
+    UploadStatus.latest.value = ServerSession(this).send(source, result.data)
+    if (publishIfExtreme(source, result.data)) UploadStatus.latest.value = R.string.auto_published
 }

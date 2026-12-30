@@ -15,6 +15,13 @@
             android:text="@string/events_title"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/autoPublish"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/auto_publish" />
+
         <Spinner
             android:id="@+id/topic"
             android:layout_width="match_parent"
