@@ -9,6 +9,7 @@ Rezultat je ob enakih slikah vedno enak. Potreben je samo Python 3.8+.
 Množice:
     ucna, validacijska, testna   PlantVillage + CD&S, 70/15/15
     test_plantdoc                ves PlantDoc: preizkus na slikah iz narave
+    test_teren                   300 slik s terena iz drugih zbirk: zunanji preizkus, nikoli za učenje
     test_lastni                  lastne fotografije: končni preizkus, nikoli za učenje
 """
 import csv
@@ -63,6 +64,20 @@ PLANTDOC = {
     "Potato leaf late blight": ("krompir", "krompirjeva_plesen"),
     "grape leaf": ("trta", "zdrava"),
     "grape leaf black rot": ("trta", "crna_gniloba"),
+}
+TEREN = {  # mapa v slike/teren: (rastlina, bolezen)
+    "koruza/healthy": ("koruza", "zdrava"),
+    "koruza/mln": ("koruza", "virusna_nekroza"),
+    "koruza/msv": ("koruza", "virusna_crtavost"),
+    "krompir/healthy": ("krompir", "zdrava"),
+    "krompir/bacteria": ("krompir", "bakterijska"),
+    "krompir/fungi": ("krompir", "glivicna"),
+    "krompir/nematode": ("krompir", "ogorcice"),
+    "krompir/pest": ("krompir", "skodljivci"),
+    "krompir/phytopthora": ("krompir", "krompirjeva_plesen"),
+    "krompir/virus": ("krompir", "virusna"),
+    "trta/healthy": ("trta", "zdrava"),
+    "trta/esca": ("trta", "esca"),
 }
 CDS_BOLEZNI = {"gls": "siva_pegavost", "nlb": "listni_ozig", "nls": "severna_pegavost"}
 
@@ -138,6 +153,12 @@ def preberi_plantdoc() -> list:
                 vrstice.append(vrstica(pot, "plantdoc", rastlina, bolezen,
                                        kakovost="zdrava" if bolezen == "zdrava" else "", skupina=pot.stem))
     return vrstice
+
+
+def preberi_teren() -> list:
+    return [vrstica(pot, "teren", rastlina, bolezen, kakovost="zdrava" if bolezen == "zdrava" else "",
+                    skupina=f"{mapa}/{pot.stem}")
+            for mapa, (rastlina, bolezen) in TEREN.items() for pot in slike_v(SLIKE / "teren" / mapa)]
 
 
 def preberi_lastne() -> list:
@@ -225,7 +246,7 @@ def preveri(vrstice: list) -> None:
 
 
 def izpisi(vrstice: list) -> None:
-    imena = list(DELEZI) + ["test_plantdoc", "test_lastni"]
+    imena = list(DELEZI) + ["test_plantdoc", "test_teren", "test_lastni"]
     for naslov, kljuc in (("rastlina / bolezen", lambda v: f"{v['rastlina']} / {v['bolezen'] or '?'}"),
                           ("rastlina / kakovost", lambda v: f"{v['rastlina']} / {v['kakovost'] or '(brez oznake)'}"),
                           ("SKUPAJ", lambda v: "vse slike")):
@@ -236,17 +257,20 @@ def izpisi(vrstice: list) -> None:
 
 
 def main() -> int:
-    for zbirka in ("plantvillage", "plantdoc", "cds/resnost", "cds/original"):
+    for zbirka in ("plantvillage", "plantdoc", "cds/resnost", "cds/original", "teren"):
         if not (SLIKE / zbirka).is_dir():
             print(f"Manjka slike/{zbirka}. Najprej zaženi: python prenesi_zbirke.py vse")
             return 1
 
     # Dvojnike iščemo po vseh zbirkah skupaj, da nobena testna slika ni tudi v učni množici.
-    vrstice = odstrani_dvojnike(preberi_cds() + preberi_plantvillage() + preberi_plantdoc() + preberi_lastne())
+    vrstice = odstrani_dvojnike(preberi_cds() + preberi_plantvillage() + preberi_plantdoc()
+                               + preberi_teren() + preberi_lastne())
     razdeli([v for v in vrstice if v["zbirka"] in ("plantvillage", "cds")])
     for v in vrstice:
         if v["zbirka"] == "plantdoc":
             v["mnozica"] = "test_plantdoc"
+        elif v["zbirka"] == "teren":
+            v["mnozica"] = "test_teren"
         elif v["zbirka"] == "lastne":
             v["mnozica"] = "test_lastni"
     preveri(vrstice)
