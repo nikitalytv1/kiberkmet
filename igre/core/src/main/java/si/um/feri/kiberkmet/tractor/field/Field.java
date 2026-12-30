@@ -6,11 +6,12 @@ import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ShortArray;
+import si.um.feri.kiberkmet.map.Land;
 import si.um.feri.kiberkmet.map.utils.Constants;
 import si.um.feri.kiberkmet.map.utils.MapRasterTiles;
 
 /** Zemlja (njiva), ki jo igralec obriše s traktorjem. Oglišča so v pikslih zemljevida. */
-public class Field {
+public class Field implements Land {
 
     public String name;
     final float[] vertices;  // x0, y0, x1, y1, ...
@@ -62,10 +63,13 @@ public class Field {
         return Intersector.isPointInPolygon(vertices, 0, vertices.length, x, y);
     }
 
-    /** Točka znotraj zemlje (za napis in teleport traktorja). */
-    /** Oglišča njive (x, y, x, y ...). */
-    public float[] outline() { return vertices; }
+    @Override
+    public String name() { return name; }
 
+    @Override
+    public float[] ring() { return vertices; }
+
+    @Override
     public Vector2 center() {
         return center;
     }

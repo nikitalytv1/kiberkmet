@@ -14,6 +14,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.TimeUtils;
+import si.um.feri.kiberkmet.map.Land;
 import si.um.feri.kiberkmet.ui.MapFonts;
 
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public class FieldLayer implements Disposable {
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final List<Field> fields = new ArrayList<>();
     private final List<Field> visible = new ArrayList<>();
+    private List<? extends Land> online = Collections.emptyList(); // parcele s strežnika
     private java.util.function.Predicate<Field> match = f -> true;
 
     public void filter(java.util.function.Predicate<Field> match) {
@@ -68,6 +70,11 @@ public class FieldLayer implements Disposable {
     private boolean drawing;
     private String message;     // zadnje sporočilo (npr. zakaj točka ni bila dodana)
     private long messageTime;
+
+    /** Parcele s strežnika, ki jih nova zemlja prav tako ne sme prekrivati. */
+    public void setOnline(List<? extends Land> online) {
+        this.online = online;
+    }
 
     public List<Field> getFields() {
         return Collections.unmodifiableList(fields);
@@ -130,12 +137,12 @@ public class FieldLayer implements Disposable {
             showMessage("Zemlje ni mogoče zaključiti: zadnja črta bi sekala ostale");
             return null;
         }
-        Field other = overlapOnClose();
+        Land other = overlapOnClose();
         if (other != null) {
-            showMessage("Zemlje ni mogoče zaključiti: prekrivala bi »" + other.name + "«");
+            showMessage("Zemlje ni mogoče zaključiti: prekrivala bi »" + other.name() + "«");
             return null;
         }
-        Field field = addField("Zemlja " + (fields.size() + 1), draft.toArray());
+        Field field = addField("Zemlja " + (fields.size() + online.size() + 1), draft.toArray());
         Gdx.app.log("Zemlja", "dodana, " + field.pointCount() + " točk");
         cancelDrawing();
         return field;
@@ -157,6 +164,13 @@ public class FieldLayer implements Disposable {
                 && Math.abs(y - f.center().y) <= (labelLayout.height / 2 + 3) * zoom) return f;
         }
         return fieldAt(x, y);
+    }
+
+    /** Odstrani vse zemlje in nedokončano risanje (menjava uporabnika). */
+    public void clear() {
+        fields.clear();
+        visible.clear();
+        cancelDrawing();
     }
 
     public void removeField(Field field) {
@@ -181,15 +195,15 @@ public class FieldLayer implements Disposable {
         for (int i = 0; i < n - 2; i++) {
             if (segmentsCross(lx, ly, x, y, i)) return "črte bi se sekale";
         }
-        Field other = fieldTouching(lx, ly, x, y);
-        return other == null ? null : "tam je že »" + other.name + "«";
+        Land other = landTouching(lx, ly, x, y);
+        return other == null ? null : "tam je že »" + other.name() + "«";
     }
 
     /** Zemlja, na katero sega daljica (ax, ay)-(bx, by), ali null. Upošteva tudi s filtrom skrite. */
-    private Field fieldTouching(float ax, float ay, float bx, float by) {
-        for (Field f : fields) {
-            if (f.contains(bx, by)) return f;
-            float[] v = f.vertices;
+    private Land landTouching(float ax, float ay, float bx, float by) {
+        for (Land f : allLands()) {
+            float[] v = f.ring();
+            if (Intersector.isPointInPolygon(v, 0, v.length, bx, by)) return f;
             for (int i = 0; i < v.length; i += 2) {
                 int j = (i + 2) % v.length;
                 if (Intersector.intersectSegments(ax, ay, bx, by, v[i], v[i + 1], v[j], v[j + 1], null)) return f;
@@ -198,14 +212,20 @@ public class FieldLayer implements Disposable {
         return null;
     }
 
+    private List<Land> allLands() {
+        List<Land> all = new ArrayList<>(fields);
+        all.addAll(online);
+        return all;
+    }
+
     /** Zemlja, ki bi jo osnutek po zaključku prekrival, ali null. */
-    private Field overlapOnClose() {
+    private Land overlapOnClose() {
         int n = draft.size;
-        Field crossed = fieldTouching(draft.get(n - 2), draft.get(n - 1), draft.get(0), draft.get(1));
+        Land crossed = landTouching(draft.get(n - 2), draft.get(n - 1), draft.get(0), draft.get(1));
         if (crossed != null) return crossed;
         // stranice se ne sekajo, lahko pa osnutek drugo zemljo v celoti obkroži
-        for (Field f : fields) {
-            if (Intersector.isPointInPolygon(draft.items, 0, n, f.vertices[0], f.vertices[1])) return f;
+        for (Land f : allLands()) {
+            if (Intersector.isPointInPolygon(draft.items, 0, n, f.ring()[0], f.ring()[1])) return f;
         }
         return null;
     }
@@ -299,24 +319,24 @@ public class FieldLayer implements Disposable {
     }
 
     /** Imena zemelj na sredini vsake zemlje (v pikslih zaslona, da so berljiva pri vsakem zoomu). */
-    public void renderLabels(OrthographicCamera camera) {
-        if (fields.isEmpty()) return;
+    public void renderLabels(OrthographicCamera camera, List<Land> lands) {
+        if (lands.isEmpty()) return;
         int width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
         labelBatch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
         labelBatch.begin();
-        for (Field f : visible) {
+        for (Land f : lands) {
             Vector2 c = f.center();
             camera.project(screen.set(c.x, c.y, 0));
             if (screen.x < -200 || screen.x > width + 200 || screen.y < -50 || screen.y > height + 50) continue;
             // temna senca pod belim besedilom, da je berljivo na vsaki podlagi
             labelFont.setColor(0f, 0f, 0f, 0.8f);
-            labelLayout.setText(labelFont, f.name);
+            labelLayout.setText(labelFont, f.name());
             float x = screen.x - labelLayout.width / 2f;
             float y = screen.y + labelLayout.height / 2f;
             labelFont.draw(labelBatch, labelLayout, x + 1, y - 1);
             labelFont.setColor(Color.WHITE);
-            labelLayout.setText(labelFont, f.name);
+            labelLayout.setText(labelFont, f.name());
             labelFont.draw(labelBatch, labelLayout, x, y);
         }
         labelBatch.end();

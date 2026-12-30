@@ -14,27 +14,27 @@ import si.um.feri.kiberkmet.map.utils.MapRasterTiles;
 import si.um.feri.kiberkmet.map.utils.ZoomXY;
 
 /**
- * Shranjevanje narisanih zemelj na disk, da ostanejo tudi po ponovnem zagonu igre.
+ * Zemlje, ki še niso na strežniku (npr. ker ni bil dosegljiv), da ostanejo tudi po ponovnem
+ * zagonu igre. Ko strežnik zemljo sprejme, jo od tu odstranimo.
  * <p>
  * Datoteka je GeoJSON (FeatureCollection poligonov z lastnostjo "name") v domači mapi
- * uporabnika, poleg predpomnilnika ploščic: ~/.kiberkmet/fields.geojson.
- * Koordinate so [dolžina, širina] kot v spletni aplikaciji, zato jih je kasneje mogoče
- * poslati tudi v backend.
+ * uporabnika, poleg predpomnilnika ploščic: ~/.kiberkmet/fields-<id računa>.geojson.
+ * Vsak račun ima svojo datoteko, da se prikažejo samo zemlje prijavljenega uporabnika.
+ * Koordinate so [dolžina, širina] kot v spletni aplikaciji.
  */
 public final class FieldStore {
-
-    private static final String FILE = ".kiberkmet/fields.geojson";
 
     private FieldStore() {
     }
 
-    private static FileHandle file() {
-        return Gdx.files.external(FILE);
+    private static FileHandle file(String userId) {
+        // ID pride s strežnika, zato v ime datoteke spustimo samo varne znake
+        return Gdx.files.external(".kiberkmet/fields-" + userId.replaceAll("[^A-Za-z0-9_-]", "_") + ".geojson");
     }
 
     /** Prebere shranjene zemlje v layer. Pokvarjena ali manjkajoča datoteka ne ustavi igre. */
-    public static void load(FieldLayer layer, ZoomXY beginTile) {
-        FileHandle file = file();
+    public static void load(FieldLayer layer, ZoomXY beginTile, String userId) {
+        FileHandle file = file(userId);
         if (!file.exists()) return;
         try {
             JSONArray features = new JSONObject(file.readString("UTF-8")).getJSONArray("features");
@@ -59,32 +59,36 @@ public final class FieldStore {
         }
     }
 
-    public static void save(List<Field> fields, ZoomXY beginTile) {
+    public static void save(List<Field> fields, ZoomXY beginTile, String userId) {
         JSONArray features = new JSONArray();
         for (Field field : fields) {
-            float[] v = field.getVertices();
-            JSONArray ring = new JSONArray();
-            for (int i = 0; i <= v.length; i += 2) {
-                int k = i % v.length; // zadnja točka = prva (zaprt obroč)
-                Geolocation g = MapRasterTiles.getGeolocation(v[k], v[k + 1], beginTile.x, beginTile.y);
-                ring.put(new JSONArray().put(round(g.lng)).put(round(g.lat)));
-            }
             features.put(new JSONObject()
                 .put("type", "Feature")
                 .put("properties", new JSONObject().put("name", field.name))
-                .put("geometry", new JSONObject()
-                    .put("type", "Polygon")
-                    .put("coordinates", new JSONArray().put(ring))));
+                .put("geometry", polygon(field, beginTile)));
         }
         JSONObject geojson = new JSONObject().put("type", "FeatureCollection").put("features", features);
         try {
             // najprej v začasno datoteko, da ob prekinitvi ne ostane pokvarjena datoteka
-            FileHandle tmp = file().sibling("fields.geojson.tmp");
+            FileHandle file = file(userId);
+            FileHandle tmp = file.sibling(file.name() + ".tmp");
             tmp.writeString(geojson.toString(2), false, "UTF-8");
-            tmp.moveTo(file());
+            tmp.moveTo(file);
         } catch (Exception e) {
             Gdx.app.error("Zemlje", "Zemelj ni bilo mogoče shraniti", e);
         }
+    }
+
+    /** Zemlja kot GeoJSON Polygon, enak zapis kot ga pričakuje strežnik. */
+    public static JSONObject polygon(Field field, ZoomXY beginTile) {
+        float[] v = field.getVertices();
+        JSONArray ring = new JSONArray();
+        for (int i = 0; i <= v.length; i += 2) {
+            int k = i % v.length; // zadnja točka = prva (zaprt obroč)
+            Geolocation g = MapRasterTiles.getGeolocation(v[k], v[k + 1], beginTile.x, beginTile.y);
+            ring.put(new JSONArray().put(round(g.lng)).put(round(g.lat)));
+        }
+        return new JSONObject().put("type", "Polygon").put("coordinates", new JSONArray().put(ring));
     }
 
     private static double round(double value) {

@@ -24,7 +24,7 @@ public final class MapFonts {
                 params.spaceY = 4;
                 params.minFilter = Texture.TextureFilter.Linear;
                 params.magFilter = Texture.TextureFilter.Linear;
-                params.characters += "čšžČŠŽ°²";
+                params.characters += "čšžćđČŠŽĆĐ°²";
                 BitmapFont font = generator.generateFont(params);
                 font.getData().setScale(0.5f);
                 font.setUseIntegerPositions(false);
