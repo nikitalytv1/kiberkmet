@@ -59,6 +59,9 @@ class EventsFragment : Fragment() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         views.time.setOnClickListener { chooseTime() }
+        val auto = AutoPublish(requireContext())
+        views.autoPublish.isChecked = auto.enabled
+        views.autoPublish.setOnCheckedChangeListener { _, checked -> auto.enabled = checked }
         views.publish.setOnClickListener {
             if (requireContext().hasLocation()) publish()
             else requestLocation.launch(arrayOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION))
