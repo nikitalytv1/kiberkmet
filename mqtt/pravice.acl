@@ -1,0 +1,8 @@
+# Zaledje samo bere, telefoni samo pišejo: sporočila vsebujejo žeton uporabnika,
+# zato jih drugi telefoni ne smejo videti.
+user backend
+topic read kiberkmet/#
+
+user app
+topic write kiberkmet/meritve/+
+topic write kiberkmet/dogodki/+

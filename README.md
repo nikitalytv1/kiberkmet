@@ -26,8 +26,9 @@ Jedro projekta je spletna aplikacija z **digitalnim dvojčkom** kmetijskega parc
 **Frontend** (React + TypeScript) nudi interaktivni zemljevid za risanje in pregled parcel, nadzorno ploščo s povzetki analiz ter pregledne vizualizacije podatkov o tleh in pridelkih.
 
 ```
-backend/   – REST API, Prisma ORM, geospatialne poizvedbe
+backend/   – REST API, Prisma ORM, geospatialne poizvedbe, poslušanje tem MQTT
 frontend/  – React SPA, interaktivni zemljevid, vizualizacije
+mqtt/      – nastavitve posrednika in opis tem (mqtt/README.md)
 ```
 
 ---

@@ -1,24 +1,10 @@
-import { prisma } from "../index.js";
-
-const TYPES = ["battery", "light", "vibration"];
+import * as meritevService from "../services/meritev.service.js";
 
 export async function createMeritev(req, res) {
-  const { type, value, latitude, longitude, timestamp } = req.body ?? {};
-  const measuredAt = new Date(timestamp);
-
-  if (!TYPES.includes(type)) {
-    return res.status(400).json({ error: "Neznana vrsta meritve." });
-  }
-  if (![value, latitude, longitude].every(Number.isFinite) || Number.isNaN(measuredAt.getTime())) {
-    return res.status(400).json({ error: "Manjkajo ali so napačni podatki meritve." });
-  }
-
   try {
-    const meritev = await prisma.meritev.create({
-      data: { type, value, latitude, longitude, measuredAt, userId: req.user.userId },
-    });
-    return res.status(201).json(meritev);
+    return res.status(201).json(await meritevService.createMeritev(req.user.userId, req.body));
   } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
     console.error(err);
     return res.status(500).json({ error: "Meritve ni bilo mogoče shraniti." });
   }
@@ -26,12 +12,7 @@ export async function createMeritev(req, res) {
 
 export async function getMeritve(req, res) {
   try {
-    const meritve = await prisma.meritev.findMany({
-      where: { userId: req.user.userId },
-      orderBy: { measuredAt: "desc" },
-      take: 100,
-    });
-    return res.json(meritve);
+    return res.json(await meritevService.listMeritve(req.user.userId));
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Meritev ni bilo mogoče prebrati." });
