@@ -28,7 +28,7 @@ public class ParcelLayer implements Disposable {
     private float shown; // 0..1, parcele se ob nalaganju postopno pokažejo
     private float time;
 
-    public static class Parcel {
+    public static class Parcel implements Land {
         public final JSONObject data;
         public final List<String> crops = new ArrayList<>();
         /** Priporočila z oceno, npr. "Pšenica 91 %". */
@@ -42,7 +42,16 @@ public class ParcelLayer implements Disposable {
         final Color color;
         final boolean outlineOnly;
 
+        @Override
+        public String name() { return data.optString("name", "Parcela"); }
+
+        @Override
+        public Vector2 center() { return point; }
+
+        @Override
         public float[] ring() { return polygon.ring(); }
+
+        public String id() { return data.optString("id"); }
 
         public Rectangle area() { return polygon.bounds; }
 
