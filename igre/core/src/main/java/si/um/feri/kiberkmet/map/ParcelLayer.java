@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import si.um.feri.kiberkmet.map.utils.ZoomXY;
-import si.um.feri.kiberkmet.api.CropRecommendations;
 
 /** Parcele prijavljenega uporabnika. Lokalna zemljišča traktorja so v FieldLayer. */
 public class ParcelLayer implements Disposable {
@@ -31,8 +30,14 @@ public class ParcelLayer implements Disposable {
 
     public static class Parcel {
         public final JSONObject data;
-        public final List<String> crops;
+        public final List<String> crops = new ArrayList<>();
+        /** Priporočila z oceno, npr. "Pšenica 91 %". */
+        public final List<String> rated = new ArrayList<>();
         public final Vector2 point;
+        public final String key;
+        /** Ocena primernosti s strežnika ali null. */
+        final Integer suitability;
+        ParcelState state = ParcelState.UNKNOWN;
         final MapPolygon polygon;
         final Color color;
         final boolean outlineOnly;
@@ -49,7 +54,14 @@ public class ParcelLayer implements Disposable {
             }
             polygon = new MapPolygon(geometry.getJSONArray("coordinates"), beginTile);
             point = polygon.samplePoint();
-            crops = CropRecommendations.forParcel(data);
+            JSONArray recommended = data.optJSONArray("priporocila");
+            for (int i = 0; recommended != null && i < recommended.length(); i++) {
+                JSONObject crop = recommended.getJSONObject(i);
+                crops.add(crop.getString("name"));
+                rated.add(crop.getString("name") + " " + crop.getInt("score") + " %");
+            }
+            key = data.optString("id", point.toString());
+            suitability = data.has("primernost") && !data.isNull("primernost") ? data.getInt("primernost") : null;
             color = colorFor(data.optString("typeOfUse", "Ostalo"));
             // Če se rob vrne po isti poti, ima parcela v PostGIS površino 0.
             outlineOnly = data.optDouble("areaHectares", Double.NaN) == 0;
@@ -159,12 +171,26 @@ public class ParcelLayer implements Disposable {
             } else {
                 shapes.setColor(c.r, c.g, c.b, 0.45f * shown);
                 parcel.polygon.fill(shapes);
-                shapes.setColor(c.r * 0.7f, c.g * 0.7f, c.b * 0.7f, shown);
-                parcel.polygon.outline(shapes, 2f * camera.zoom);
+                Color edge = parcel.state.color;
+                shapes.setColor(edge.r, edge.g, edge.b, shown);
+                parcel.polygon.outline(shapes, 4f * camera.zoom);
             }
         }
         shapes.end();
         Gdx.gl.glDisable(GL20.GL_BLEND);
+    }
+
+    /** Vsaki vidni parceli določi stanje in nanjo nariše ikono. */
+    public void renderStates(OrthographicCamera camera, java.util.function.Function<String, ParcelState> weather) {
+        if (parcels.isEmpty()) return;
+        shapes.setProjectionMatrix(camera.combined);
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        for (Parcel parcel : parcels) {
+            parcel.state = ParcelState.of(weather.apply(parcel.key), parcel.suitability);
+            // Nad točko parcele, da je ne prekrije oznaka izbire.
+            parcel.state.draw(shapes, parcel.point.x, parcel.point.y + 26f * camera.zoom, camera.zoom);
+        }
+        shapes.end();
     }
 
     /** Utripajoč rob in oglišča izbranega zemljišča. */
