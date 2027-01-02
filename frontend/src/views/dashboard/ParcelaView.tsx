@@ -19,6 +19,7 @@ import { getParcelaYieldStats, getRegionalTopCrops, SursYieldStat, TopCropsRespo
 import { Point } from '../map/types';
 import { CROPS, getCompanionCropNames, getTechnologicalYield } from '../../data/crops';
 import styles from './dashboard.module.css';
+import ParcelSimulation from './ParcelSimulation';
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
@@ -861,6 +862,7 @@ function ParcelaView() {
 
       <div className={styles.detailLayout}>
         <div>
+          <ParcelSimulation key={parcela.id} />
           <section className={styles.analysisPanel}>
             {analysisPending ? (
               <div className={styles.analysisLoading}>

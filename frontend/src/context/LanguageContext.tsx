@@ -4,6 +4,14 @@ type Lang = 'sl' | 'en';
 
 const translations = {
   sl: {
+    'sim.title': 'Simulacija meritev na parceli',
+    'sim.temperature': 'Temperatura tal (°C)',
+    'sim.kind': 'Vrsta meritve in enota',
+    'sim.min': 'Spodnja meja',
+    'sim.max': 'Zgornja meja',
+    'sim.interval': 'Interval (sekunde)',
+    'sim.start': 'Začni simulacijo',
+    'sim.stop': 'Ustavi simulacijo',
     // Nav
     'nav.map': 'Zemljevid',
     'nav.parcels': 'Moje parcele',
@@ -248,6 +256,14 @@ const translations = {
     'day.sat': 'Sob',
   },
   en: {
+    'sim.title': 'Parcel measurement simulation',
+    'sim.temperature': 'Soil temperature (°C)',
+    'sim.kind': 'Measurement and unit',
+    'sim.min': 'Minimum',
+    'sim.max': 'Maximum',
+    'sim.interval': 'Interval (seconds)',
+    'sim.start': 'Start simulation',
+    'sim.stop': 'Stop simulation',
     // Nav
     'nav.map': 'Map',
     'nav.parcels': 'My Parcels',
