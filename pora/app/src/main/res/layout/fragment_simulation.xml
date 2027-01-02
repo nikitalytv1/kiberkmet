@@ -50,6 +50,28 @@
             android:entries="@array/interval_units"
             android:contentDescription="@string/interval_unit" />
 
+        <EditText
+            android:id="@+id/latitude"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/sim_lat"
+            android:digits="0123456789-.,"
+            android:inputType="numberSigned|numberDecimal" />
+
+        <EditText
+            android:id="@+id/longitude"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/sim_lon"
+            android:digits="0123456789-.,"
+            android:inputType="numberSigned|numberDecimal" />
+
+        <Button
+            android:id="@+id/pickLocation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sim_pick_map" />
+
         <Button
             android:id="@+id/toggle"
             android:layout_width="match_parent"

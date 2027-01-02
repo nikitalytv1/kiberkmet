@@ -101,4 +101,9 @@
     <string name="sim_number">Vnesi veljavno število.</string>
     <string name="sim_order">Zgornja meja mora biti vsaj enaka spodnji.</string>
     <string name="sim_reading">%1$s: %2$s</string>
+    <string name="sim_lat">Zemljepisna širina (−90 do 90)</string>
+    <string name="sim_lon">Zemljepisna dolžina (−180 do 180)</string>
+    <string name="sim_pick_map">Izberi na zemljevidu</string>
+    <string name="sim_tap_map">Tapni lokacijo na zemljevidu</string>
+    <string name="sim_reading_at">%1$s\nLokacija: %2$s</string>
 </resources>
