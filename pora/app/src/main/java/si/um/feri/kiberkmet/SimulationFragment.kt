@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import androidx.core.content.edit
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -24,6 +25,23 @@ class SimulationFragment : Fragment(R.layout.fragment_simulation) {
             maximumFractionDigits = 2
         }
         ui.kind.setText(prefs.getString("kind", ""))
+        ui.latitude.setText(prefs.getString("latitude", ""))
+        ui.longitude.setText(prefs.getString("longitude", ""))
+        childFragmentManager.setFragmentResultListener(LocationPickerDialog.RESULT, viewLifecycleOwner) { _, point ->
+            ui.latitude.setText(String.format(java.util.Locale.US, "%.6f", point.getDouble("lat")))
+            ui.longitude.setText(String.format(java.util.Locale.US, "%.6f", point.getDouble("lon")))
+            ui.latitude.error = null
+            ui.longitude.error = null
+        }
+        ui.pickLocation.setOnClickListener {
+            val lat = parseNumber(ui.latitude.text.toString())
+            val lon = parseNumber(ui.longitude.text.toString())
+            LocationPickerDialog().apply {
+                if (lat != null && lat in -90.0..90.0 && lon != null && lon in -180.0..180.0) {
+                    arguments = bundleOf("lat" to lat, "lon" to lon)
+                }
+            }.show(childFragmentManager, LocationPickerDialog.RESULT)
+        }
         ui.minimum.setText(prefs.getString("minimum", ""))
         ui.maximum.setText(prefs.getString("maximum", ""))
         ui.amount.setText(prefs.getString("amount", "10"))
@@ -31,7 +49,8 @@ class SimulationFragment : Fragment(R.layout.fragment_simulation) {
 
         var job: Job? = null
         fun setRunning(running: Boolean) {
-            listOf(ui.kind, ui.minimum, ui.maximum, ui.amount, ui.unit).forEach { it.isEnabled = !running }
+            listOf(ui.kind, ui.minimum, ui.maximum, ui.amount, ui.unit, ui.latitude, ui.longitude,
+                ui.pickLocation).forEach { it.isEnabled = !running }
             ui.toggle.setText(if (running) R.string.sim_stop else R.string.start)
         }
 
@@ -47,14 +66,20 @@ class SimulationFragment : Fragment(R.layout.fragment_simulation) {
             val unit = IntervalUnit.entries[ui.unit.selectedItemPosition]
             val amount = ui.amount.text.toString()
             val interval = intervalMillis(amount, unit)
+            val lat = parseNumber(ui.latitude.text.toString())
+            val lon = parseNumber(ui.longitude.text.toString())
             when {
                 kind.isEmpty() -> ui.kind.error = getString(R.string.sim_missing)
                 low == null -> ui.minimum.error = getString(R.string.sim_number)
                 high == null -> ui.maximum.error = getString(R.string.sim_number)
                 high < low -> ui.maximum.error = getString(R.string.sim_order)
                 interval == null -> ui.amount.error = getString(R.string.interval_invalid)
+                lat == null || lat !in -90.0..90.0 -> ui.latitude.error = getString(R.string.sim_lat)
+                lon == null || lon !in -180.0..180.0 -> ui.longitude.error = getString(R.string.sim_lon)
                 else -> {
                     prefs.edit {
+                        putString("latitude", ui.latitude.text.toString())
+                        putString("longitude", ui.longitude.text.toString())
                         putString("kind", kind)
                         putString("minimum", ui.minimum.text.toString())
                         putString("maximum", ui.maximum.text.toString())
@@ -66,7 +91,9 @@ class SimulationFragment : Fragment(R.layout.fragment_simulation) {
                         viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                             while (isActive) {
                                 val value = if (low == high) low else Random.nextDouble(low, high)
-                                ui.reading.text = getString(R.string.sim_reading, kind, numberFormat.format(value))
+                                val reading = getString(R.string.sim_reading, kind, numberFormat.format(value))
+                                ui.reading.text = getString(R.string.sim_reading_at, reading,
+                                    getString(R.string.event_location, lat, lon))
                                 delay(interval)
                             }
                         }
