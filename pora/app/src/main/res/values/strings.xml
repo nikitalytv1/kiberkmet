@@ -92,4 +92,13 @@
     <string name="auto_light">Samodejno: zelo močna svetloba (%.0f lx).</string>
     <string name="auto_vibration">Samodejno: močno tresenje (%.1f m/s²).</string>
     <string name="auto_published">Zaznan ekstremni dogodek, objavljen je.</string>
+    <string name="sim_kind">Vrsta podatka (npr. temperatura tal v °C)</string>
+    <string name="sim_min">Spodnja meja</string>
+    <string name="sim_max">Zgornja meja</string>
+    <string name="sim_interval">Interval</string>
+    <string name="sim_stop">Ustavi</string>
+    <string name="sim_missing">Vnesi vrsto podatka.</string>
+    <string name="sim_number">Vnesi veljavno število.</string>
+    <string name="sim_order">Zgornja meja mora biti vsaj enaka spodnji.</string>
+    <string name="sim_reading">%1$s: %2$s</string>
 </resources>
