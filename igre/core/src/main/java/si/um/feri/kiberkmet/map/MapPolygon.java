@@ -62,6 +62,30 @@ public final class MapPolygon {
         return false;
     }
 
+    public boolean intersects(float[] other) {
+        for (int i = 0; i < other.length; i += 2) {
+            if (contains(other[i], other[i + 1])) return true;
+        }
+        for (int i = 0; i < outer.length; i += 2) {
+            if (Intersector.isPointInPolygon(other, 0, other.length, outer[i], outer[i + 1])) return true;
+        }
+        java.util.List<float[]> rings = new java.util.ArrayList<>(holes);
+        rings.add(outer);
+        for(float[] edge:rings) for(int i=0;i<edge.length;i+=2) for(int j=0;j<other.length;j+=2) {
+            int a=(i+2)%edge.length,b=(j+2)%other.length;
+            if(Intersector.intersectSegments(edge[i],edge[i+1],edge[a],edge[a+1],
+                other[j],other[j+1],other[b],other[b+1],null)) return true;
+        }
+        return false;
+    }
+
+    public boolean inside(float[] area) {
+        for (int i = 0; i < outer.length; i += 2) {
+            if (!Intersector.isPointInPolygon(area, 0, area.length, outer[i], outer[i + 1])) return false;
+        }
+        return true;
+    }
+
     // Pri majhni oznaki uporabimo točko na parceli, ne mesta klika ob oznaki.
     public Vector2 samplePoint() {
         Vector2 p = bounds.getCenter(new Vector2());
