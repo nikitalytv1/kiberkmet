@@ -54,6 +54,8 @@ public class ParcelLayer implements Disposable {
         public String id() { return data.optString("id"); }
 
         public Rectangle area() { return polygon.bounds; }
+        public boolean intersects(float[] ring) { return polygon.intersects(ring); }
+        public boolean inside(float[] ring) { return polygon.inside(ring); }
 
         Parcel(JSONObject data, ZoomXY beginTile) {
             this.data = data;

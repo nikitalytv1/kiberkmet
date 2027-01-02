@@ -856,6 +856,33 @@
   padding: 10px 12px;
 }
 
+.simPanel {
+  container-type: inline-size;
+  min-width: 0;
+  margin-bottom: 24px;
+}
+
+.simPanel h2 { margin: 0 0 18px; }
+.simForm {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) 10rem;
+  gap: 12px;
+  align-items: end;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e6ece8;
+}
+.simForm label { min-width: 0; font-size: 0.875rem; }
+.simForm input { width: 100%; }
+.simForm button { width: 100%; height: 36px; }
+.simReading { min-height: 1.5em; font-variant-numeric: tabular-nums; }
+@container (max-width: 46rem) {
+  .simForm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .simForm button { grid-column: 1 / -1; }
+}
+@container (max-width: 22rem) {
+  .simForm { grid-template-columns: minmax(0, 1fr); }
+}
+
 .cropPlanForm {
   display: grid;
   grid-template-columns: minmax(170px, 1fr) 96px 150px 150px auto;

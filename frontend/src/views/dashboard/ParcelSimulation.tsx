@@ -47,9 +47,9 @@ export default function ParcelSimulation() {
   const time = (stamp: number) => new Date(stamp).toLocaleTimeString(locale);
   const last = samples[samples.length - 1];
   return (
-    <section className={styles.analysisPanel} style={{ marginBottom: 24 }}>
+    <section className={`${styles.analysisPanel} ${styles.simPanel}`}>
       <h2>{t('sim.title')}</h2>
-      <form className={styles.cropPlanForm} onSubmit={submit}>
+      <form className={styles.simForm} onSubmit={submit}>
         <label className={styles.cropPlanField}>{t('sim.kind')}
           <input value={kind} placeholder={t('sim.temperature')} disabled={running}
             onChange={event => setKind(event.target.value)} />
@@ -68,15 +68,13 @@ export default function ParcelSimulation() {
         </label>
         <button type="submit" className={styles.cropPlanAddBtn}>{t(running ? 'sim.stop' : 'sim.start')}</button>
       </form>
-      {last && <>
-        <p><strong>{seriesName}</strong> · {last.value.toLocaleString(locale, { maximumFractionDigits: 2 })} · {time(last.time)}</p>
+        <p className={styles.simReading}>{last ? <><strong>{seriesName}</strong> · {last.value.toLocaleString(locale, { maximumFractionDigits: 2 })} · {time(last.time)}</> : '—'}</p>
         <div style={{ height: 180 }}>
           <Bar data={{ labels: samples.map(s => time(s.time)), datasets: [{
-            label: seriesName, data: samples.map(s => s.value), backgroundColor: '#15805c'
+            label: seriesName, data: samples.map(s => s.value), backgroundColor: '#15805c', maxBarThickness: 32
           }] }} options={{ responsive: true, maintainAspectRatio: false, animation: false,
             plugins: { legend: { display: false } } }} />
         </div>
-      </>}
     </section>
   );
 }

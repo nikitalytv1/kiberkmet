@@ -57,7 +57,7 @@ public final class ParcelConditions {
         return Double.isFinite(n) ? String.format(Locale.ROOT, "%.1f", n * scale).replace('.', ',') + unit : "-";
     }
 
-    static double mean(JSONObject source, String key) {
+    public static double mean(JSONObject source, String key) {
         if (source == null) return Double.NaN;
         JSONObject compact = source.optJSONObject(key);
         if (compact != null) return compact.optDouble("mean");

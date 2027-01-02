@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ShortArray;
 import si.um.feri.kiberkmet.map.Land;
 import si.um.feri.kiberkmet.map.utils.Constants;
+import si.um.feri.kiberkmet.map.utils.Geolocation;
 import si.um.feri.kiberkmet.map.utils.MapRasterTiles;
 
 /** Zemlja (njiva), ki jo igralec obriše s traktorjem. Oglišča so v pikslih zemljevida. */
@@ -53,6 +54,20 @@ public class Field implements Land {
             twiceArea += (double) vertices[i] * vertices[j+1] - (double) vertices[j] * vertices[i+1];
         }
         return Math.abs(twiceArea) * metres * metres / 20000;
+    }
+
+    /** Površina v hektarih iz geografskih oglišč na sferi Zemlje. */
+    public double hectares(int beginTileX, int beginTileY) {
+        final double earth = 6371008.8;
+        double sum = 0;
+        for (int i = 0; i < vertices.length; i += 2) {
+            int j = (i + 2) % vertices.length;
+            Geolocation a = MapRasterTiles.getGeolocation(vertices[i], vertices[i+1], beginTileX, beginTileY);
+            Geolocation b = MapRasterTiles.getGeolocation(vertices[j], vertices[j+1], beginTileX, beginTileY);
+            sum += Math.toRadians(b.lng - a.lng) * (2 + Math.sin(Math.toRadians(a.lat))
+                + Math.sin(Math.toRadians(b.lat)));
+        }
+        return Math.abs(sum) * earth * earth / 20000;
     }
 
     public float[] getVertices() {
